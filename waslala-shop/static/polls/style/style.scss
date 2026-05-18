@@ -54,7 +54,7 @@
     .hero-text-block {
       bottom: 10%;
       left: 10%;
-      max-width: 500px;
+      max-width:100%;
       background: rgba(255, 255, 255, 0.9);
       padding: 2rem;
       border-left: 8px solid var(--waslala-red);
@@ -334,19 +334,19 @@ header {
     background:linear-gradient(
         90deg,
         rgba(0,0,0,.55) 0%,
-        rgba(0,0,0,.15) 40%,
-        rgba(0,0,0,.3) 100%
+        rgba(0,0,0,.55) 40%,
+        rgba(0,0,0,.55) 100%
     );
 }
 
 /* CONTENIDO */
 .hero-content{
-    text-shadow: 
-    -1px -1px 0 #000,  
-     1px -1px 0 #000,
-    -1px  1px 0 #000,
-     1px  1px 0 #000;
-    color:white;
+    // text-shadow: 
+    // -1px -1px 0 #fff,  
+    //  1px -1px 0 #fff,
+    // -1px  1px 0 #fff,
+    //  1px  1px 0 #fff;
+    color:#fff;
     max-width:550px;
 }
 

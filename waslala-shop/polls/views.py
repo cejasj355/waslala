@@ -16,14 +16,13 @@ def catalogo(request):
 
 def producto(request, slug):
     # Obtengo los datos del producto seleccionado, por el slug
-    producto = get_object_or_404(Producto, slug=slug)
-
-    # CORRECCIÓN: Filtramos las variaciones pasando a través de ProductoColor
-    variaciones = VariacionProducto.objects.filter(producto_color__producto=producto)
+    producto = get_object_or_404(
+        Producto.objects.prefetch_related('colores__variaciones', 'colores__imagenes_adicionales'), 
+        slug=slug
+    )
 
     return render(request, 'polls/producto.html', {
         'producto': producto,
-        'variaciones': variaciones
     })
 
 def login(request):
@@ -35,12 +34,20 @@ def carrito(request):
 def checkout(request):
     return render(request, 'polls/checkout.html')
 
-def agregar_ajax(request, producto_id):
+def agregar_ajax(request, variacion_id):
     carrito = Carrito(request)
-    producto = Producto.objects.get(id=producto_id)
-    carrito.add(producto=producto)
-    return JsonResponse({
-        'cart_count': len(carrito.carrito),
-        'message': f'{producto.name} agregado correctamente'
-    })
+    # Buscamos la variación exacta elegida (Combinación de Color + Talle)
+    variacion = get_object_or_404(VariacionProducto, id=variacion_id)
+    
+    # Verificamos si hay stock disponible antes de añadir
+    if variacion.stock > 0:
+        carrito.add(variacion=variacion)
+        return JsonResponse({
+            'cart_count': len(carrito.carrito),
+            'message': f'{variacion.producto_color.producto.nombre} ({variacion.producto_color.color} - Talle {variacion.talle}) agregado correctamente.'
+        })
+    else:
+        return JsonResponse({
+            'error': 'Lo sentimos, esta variación se encuentra sin stock momentáneamente.'
+        }, status=400)
 
