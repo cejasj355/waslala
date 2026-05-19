@@ -29,25 +29,36 @@ def login(request):
     return render(request, 'polls/login.html')
 
 def carrito(request):
-    return render(request, 'polls/carrito.html')
+    carrito_sesion = request.session.get('carrito', {})
+    total = 0
+    
+    # Recorremos cada elemento del carrito para sumar sus subtotales
+    for item in carrito_sesion.values():
+        total += float(item['total'])
+        
+    return render(request, 'polls/carrito.html', {
+        'total_carrito': f"{total:,.0f}" # Formatea el número sin decimales (Ej: 15000)
+    })
 
 def checkout(request):
     return render(request, 'polls/checkout.html')
 
 def agregar_ajax(request, variacion_id):
     carrito = Carrito(request)
-    # Buscamos la variación exacta elegida (Combinación de Color + Talle)
+    # Buscamos la combinación exacta de Color + Talle
     variacion = get_object_or_404(VariacionProducto, id=variacion_id)
     
-    # Verificamos si hay stock disponible antes de añadir
-    if variacion.stock > 0:
-        carrito.add(variacion=variacion)
+    # Capturamos la cantidad (si no se especifica, por defecto sumamos 1)
+    cantidad = int(request.GET.get('cantidad', 1))
+    
+    # Validación estricta de Stock real en Base de Datos
+    if variacion.stock >= cantidad:
+        carrito.add(variacion=variacion, cantidad=cantidad)
         return JsonResponse({
             'cart_count': len(carrito.carrito),
-            'message': f'{variacion.producto_color.producto.nombre} ({variacion.producto_color.color} - Talle {variacion.talle}) agregado correctamente.'
+            'message': f'{variacion.producto_color.producto.nombre} ({variacion.producto_color.color} - Talle {variacion.talle}) x{cantidad} añadido con éxito.'
         })
     else:
         return JsonResponse({
-            'error': 'Lo sentimos, esta variación se encuentra sin stock momentáneamente.'
+            'error': f'Stock insuficiente. Solo quedan {variacion.stock} unidades de esta variante.'
         }, status=400)
-

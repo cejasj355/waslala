@@ -1,13 +1,14 @@
 {% extends 'polls/base.html' %}
 
-{% block title %}{% endblock %}
+{% block title %}Tu Carrito - Waslala Shoes{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-    <h2 class="mb-4">Tu Carrito de Waslala</h2>
+<div class="container mt-5" style="margin-top: 100px !important;">
+    <h2 class="mb-4 fw-bold text-uppercase tracking-widest">Tu Carrito de Waslala</h2>
+    
     <div class="table-responsive">
         <table class="table align-middle">
-            <thead class="table-light">
+            <thead class="table-light text-uppercase small tracking-wider">
                 <tr>
                     <th>Producto</th>
                     <th>Cantidad</th>
@@ -21,37 +22,58 @@
                 <tr>
                     <td>
                         <div class="d-flex align-items-center">
-                            <img src="{{ item.imagen }}" class="img-thumbnail me-3" style="width: 80px; object-fit: cover;">
+                            <img src="{{ item.imagen }}" class="img-thumbnail me-3 shadow-sm" style="width: 90px; height: 90px; object-fit: cover;">
                             <div>
-                                <span class="fw-bold d-block">{{ item.nombre }}</span>
-                                <small class="text-muted">Color: {{ item.color }} | Talle: {{ item.talle }}</small>
+                                <span class="fw-bold d-block fs-5 text-dark">{{ item.nombre }}</span>
+                                <small class="text-muted text-uppercase d-block mt-1">
+                                    Color: <span class="text-dark fw-medium">{{ item.color }}</span> | 
+                                    Talle: <span class="text-dark fw-medium">{{ item.talle }}</span>
+                                </small>
                             </div>
                         </div>
                     </td>
                     <td>
-                        <input type="number" value="{{ item.cantidad }}" class="form-control" style="width: 70px;" readonly>
+                        <div class="d-flex align-items-center">
+                            <input type="number" value="{{ item.cantidad }}" class="form-control text-center" style="width: 70px; height: 40px;" readonly>
+                        </div>
                     </td>
-                    <td>${{ item.precio }}</td>
-                    <td>${{ item.total }}</td>
-                    <td><button class="btn btn-outline-danger btn-sm">Eliminar</button></td>
+                    <td class="fs-5 fw-medium">${{ item.precio }}</td>
+                    <td class="fs-5 fw-bold text-dark">${{ item.total }}</td>
+                    <td>
+                        <a href="#" class="btn btn-outline-danger btn-sm rounded-circle p-2 d-inline-flex align-items-center justify-content-center" style="width: 35px; height: 35px;">
+                            <span class="material-symbols-outlined" style="font-size: 1.2rem;">delete</span>
+                        </a>
+                    </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="text-center py-4 text-muted">Tu carrito de Waslala está vacío.</td>
+                    <td colspan="5" class="text-center py-5">
+                        <span class="material-symbols-outlined text-muted mb-3 d-block" style="font-size: 3rem;">shopping_bag</span>
+                        <p class="text-muted fs-5 mb-3">Tu carrito de Waslala está vacío por el momento.</p>
+                        <a href="{% url 'catalogo' %}" class="btn btn-dark text-uppercase small tracking-widest px-4 py-2">Ver catálogo</a>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 
-    <div class="row justify-content-end mt-4">
+    {% if request.session.carrito.items %}
+    <div class="row justify-content-end mt-4 mb-5">
         <div class="col-md-4">
-            <div class="card p-3">
-                <h4>Total: $15.000</h4>
-                <a href="" class="btn btn-success w-100 mt-2">Finalizar Compra</a>
-                <a href="{% url 'catalogo' %}" class="btn btn-link w-100 text-center">Seguir comprando</a>
+            <div class="card shadow-sm border-dark p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted text-uppercase small tracking-wider">Total del pedido:</span>
+                    <h3 class="fw-bold m-0 text-dark">
+                        ${{ total_carrito }}
+                    </h3>
+                </div>
+                <hr class="my-3">
+                <a href="{% url 'checkout' %}" class="btn btn-dark w-100 py-3 text-uppercase fw-bold tracking-widest mb-2">Finalizar Compra</a>
+                <a href="{% url 'catalogo' %}" class="btn btn-link w-100 text-center text-decoration-none text-dark small fw-medium">Seguir comprando</a>
             </div>
         </div>
     </div>
+    {% endif %}
 </div>
 {% endblock %}
