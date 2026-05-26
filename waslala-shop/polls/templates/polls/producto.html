@@ -181,13 +181,17 @@ document.addEventListener("DOMContentLoaded", function () {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
         .then(response => {
-            // Si la respuesta no es un código 200-299 (ej: un error 500), lanzamos una excepción
-            if (!response.ok) {
-                throw new Error("El servidor devolvió un error. Revisa la terminal de Django.");
-            }
-            return response.json();
+            // Pasamos el JSON al siguiente bloque sin importar si el código es 200 (OK) o 400 (Error)
+            return response.json().then(data => {
+                if (!response.ok) {
+                    // Si el servidor responde con error (status=400), rechazamos la promesa enviando el JSON al .catch
+                    return Promise.reject(data);
+                }
+                return data;
+            });
         })
         .then(data => {
+            // Este bloque se ejecuta SOLO si el producto se agregó con éxito (status 200)
             if (data.message) {
                 alert(data.message);
                 const contador = document.getElementById("cart-counter");
@@ -195,13 +199,19 @@ document.addEventListener("DOMContentLoaded", function () {
                     contador.innerText = data.cart_count;
                     contador.classList.remove("d-none");
                 }
-            } else if (data.error) {
-                alert(data.error);
             }
         })
         .catch(error => {
-            console.error("Error al añadir:", error);
-            alert("No se pudo agregar el producto. Verifica la consola o la terminal de Python.");
+            // Este bloque captura las respuestas de error estructuradas (status 400)
+            console.error("Control de Stock:", error);
+            
+            // Si el backend envió un objeto con la propiedad 'error', mostramos ese mensaje exacto
+            if (error && error.error) {
+                alert(error.error); 
+            } else {
+                // En caso de un fallo real de red o servidor caído
+                alert("Hubo un problema de conexión con el servidor de Waslala. Revisa la consola.");
+            }
         });
     });
 });

@@ -35,6 +35,24 @@ class Carrito:
             self.carrito[id_var]["total"] = str(precio * nueva_cantidad)
             
         self.save()
+        
+    def delete(self, variacion):
+        id_var = str(variacion.id)
+        if id_var in self.carrito:
+            del self.carrito[id_var]
+            self.save()
+
+    def update_carrito(self, variacion, nueva_cantidad):
+        id_var = str(variacion.id)
+        if id_var in self.carrito:
+            if nueva_cantidad <= 0:
+                del self.carrito[id_var]
+            else:
+                self.carrito[id_var]["cantidad"] = nueva_cantidad
+                precio_unitario = float(self.carrito[id_var]["precio"])
+                self.carrito[id_var]["total"] = str(precio_unitario * nueva_cantidad)
+            self.save()
+
 
     def save(self):
         self.session["carrito"] = self.carrito

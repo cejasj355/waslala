@@ -61,7 +61,7 @@
 .hero-text-block {
   bottom: 10%;
   left: 10%;
-  max-width: 500px;
+  max-width: 100%;
   background: rgba(255, 255, 255, 0.9);
   padding: 2rem;
   border-left: 8px solid var(--waslala-red);

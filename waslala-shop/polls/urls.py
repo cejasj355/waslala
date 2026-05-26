@@ -9,6 +9,10 @@ urlpatterns = [
     path('login/', views.login, name='login'),
     path('carrito/', views.carrito, name='carrito'),
     path('checkout/', views.checkout, name='checkout'),
+    path('agregar/<int:variacion_id>/', views.agregar_ajax, name='agregar_ajax'),
+    path('eliminar/<int:variacion_id>/', views.eliminar_del_carrito, name='eliminar_del_carrito'),
+    # 1. RUTAS AJAX (Ponelas juntas para evitar conflictos de parámetros)
+    path('carrito/actualizar/<int:variacion_id>/', views.actualizar_carrito_ajax, name='actualizar_carrito_ajax'),
     path('agregar/<int:variacion_id>/', views.agregar_ajax, name='agregar_ajax')
 ]
 if settings.DEBUG:

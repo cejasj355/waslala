@@ -1,11 +1,11 @@
 {% extends 'polls/base.html' %}
 
-{% block title %}Tu Carrito - Waslala Shoes{% endblock %}
+{% block title %}Tu Carrito{% endblock %}
 
 {% block content %}
 <div class="container mt-5" style="margin-top: 100px !important;">
     <h2 class="mb-4 fw-bold text-uppercase tracking-widest">Tu Carrito de Waslala</h2>
-    
+
     <div class="table-responsive">
         <table class="table align-middle">
             <thead class="table-light text-uppercase small tracking-wider">
@@ -22,11 +22,12 @@
                 <tr>
                     <td>
                         <div class="d-flex align-items-center">
-                            <img src="{{ item.imagen }}" class="img-thumbnail me-3 shadow-sm" style="width: 90px; height: 90px; object-fit: cover;">
+                            <img src="{{ item.imagen }}" class="img-thumbnail me-3 shadow-sm"
+                                style="width: 90px; height: 90px; object-fit: cover;">
                             <div>
                                 <span class="fw-bold d-block fs-5 text-dark">{{ item.nombre }}</span>
                                 <small class="text-muted text-uppercase d-block mt-1">
-                                    Color: <span class="text-dark fw-medium">{{ item.color }}</span> | 
+                                    Color: <span class="text-dark fw-medium">{{ item.color }}</span> |
                                     Talle: <span class="text-dark fw-medium">{{ item.talle }}</span>
                                 </small>
                             </div>
@@ -34,13 +35,20 @@
                     </td>
                     <td>
                         <div class="d-flex align-items-center">
-                            <input type="number" value="{{ item.cantidad }}" class="form-control text-center" style="width: 70px; height: 40px;" readonly>
+                            <input type="number" value="{{ item.cantidad }}"
+                                class="form-control text-center input-cantidad-carrito" data-variacion-id="{{ key }}"
+                                min="1" style="width: 70px; height: 40px;">
                         </div>
                     </td>
-                    <td class="fs-5 fw-medium">${{ item.precio }}</td>
-                    <td class="fs-5 fw-bold text-dark">${{ item.total }}</td>
+                    <td data-precio-unitario="{{ item.precio }}">${{ item.precio }}</td>
+
                     <td>
-                        <a href="#" class="btn btn-outline-danger btn-sm rounded-circle p-2 d-inline-flex align-items-center justify-content-center" style="width: 35px; height: 35px;">
+                        <span class="fw-bold text-dark subtotal-producto" id="subtotal-{{ key }}">$ {{ item.total}}</span>
+                    </td>
+                    <td>
+                        <a href="{% url 'eliminar_del_carrito' item.id %}"
+                            class="btn btn-outline-danger btn-sm rounded-circle p-2 d-inline-flex align-items-center justify-content-center"
+                            style="width: 35px; height: 35px;">
                             <span class="material-symbols-outlined" style="font-size: 1.2rem;">delete</span>
                         </a>
                     </td>
@@ -48,9 +56,11 @@
                 {% empty %}
                 <tr>
                     <td colspan="5" class="text-center py-5">
-                        <span class="material-symbols-outlined text-muted mb-3 d-block" style="font-size: 3rem;">shopping_bag</span>
+                        <span class="material-symbols-outlined text-muted mb-3 d-block"
+                            style="font-size: 3rem;">shopping_bag</span>
                         <p class="text-muted fs-5 mb-3">Tu carrito de Waslala está vacío por el momento.</p>
-                        <a href="{% url 'catalogo' %}" class="btn btn-dark text-uppercase small tracking-widest px-4 py-2">Ver catálogo</a>
+                        <a href="{% url 'catalogo' %}"
+                            class="btn btn-dark text-uppercase small tracking-widest px-4 py-2">Ver catálogo</a>
                     </td>
                 </tr>
                 {% endfor %}
@@ -64,16 +74,87 @@
             <div class="card shadow-sm border-dark p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="text-muted text-uppercase small tracking-wider">Total del pedido:</span>
-                    <h3 class="fw-bold m-0 text-dark">
+                    <h3 class="fw-bold m-0 text-dark" id="total-general-carrito">
                         ${{ total_carrito }}
                     </h3>
                 </div>
                 <hr class="my-3">
-                <a href="{% url 'checkout' %}" class="btn btn-dark w-100 py-3 text-uppercase fw-bold tracking-widest mb-2">Finalizar Compra</a>
-                <a href="{% url 'catalogo' %}" class="btn btn-link w-100 text-center text-decoration-none text-dark small fw-medium">Seguir comprando</a>
+                <a href="{% url 'checkout' %}"
+                    class="btn btn-dark w-100 py-3 text-uppercase fw-bold tracking-widest mb-2">Finalizar Compra</a>
+                <a href="{% url 'catalogo' %}"
+                    class="btn btn-link w-100 text-center text-decoration-none text-dark small fw-medium">Seguir
+                    comprando</a>
             </div>
         </div>
     </div>
     {% endif %}
 </div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const inputsCantidad = document.querySelectorAll('.input-cantidad-carrito');
+
+    inputsCantidad.forEach(input => {
+        // Escuchamos 'input' en vez de 'change' para que responda inmediatamente al hacer click en las flechitas
+        input.addEventListener('input', function () {
+            const variacionId = this.getAttribute('data-variacion-id');
+            const nuevaCantidad = parseInt(this.value);
+
+            // Si el usuario borra el número o pone algo menor a 1, no enviamos nada inválido al backend
+            if (nuevaCantidad < 1 || isNaN(nuevaCantidad)) {
+                return; 
+            }
+
+            // Petición al backend de Django
+            fetch(`/carrito/actualizar/${variacionId}/?cantidad=${nuevaCantidad}`, {
+                method: 'GET',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    // Si hay error de stock (400), extraemos el JSON para tirarle el alert
+                    return response.json().then(err => { throw err; });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // 1. Actualizamos el contador del Navbar
+                    const contador = document.getElementById('cart-counter');
+                    if (contador) contador.innerText = data.cart_count;
+
+                    // 2. Actualizamos el Subtotal de ESTE producto en la tabla con formato de moneda
+                    const subtotalElemento = document.getElementById(`subtotal-${variacionId}`);
+                    if (subtotalElemento) {
+                        subtotalElemento.innerText = `$${formatearMoneda(data.nuevo_subtotal)}`;
+                    }
+
+                    // 3. Actualizamos el Total General de la compra
+                    const totalGeneralElemento = document.getElementById('total-general-carrito');
+                    if (totalGeneralElemento) {
+                        totalGeneralElemento.innerText = `$${formatearMoneda(data.nuevo_total_general)}`;
+                    }
+                }
+            })
+            .catch(error => {
+                console.error("Error:", error);
+                if (error.error) {
+                    alert(error.error);
+                    // Si el backend nos dice cuál era el stock máximo, reseteamos el input a ese tope
+                    if (error.stock_disponible) {
+                        this.value = error.stock_disponible;
+                    }
+                }
+            });
+        });
+    });
+
+    // Función auxiliar para formatear los números idéntico a cómo lo hace Django (ej: 125000 -> 125.000)
+    function formatearMoneda(valor) {
+        return Number(valor).toLocaleString('es-AR', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+    }
+});
+</script>
 {% endblock %}

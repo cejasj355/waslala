@@ -27,7 +27,7 @@ SECRET_KEY = 'django-insecure-9rqefy*w%an)ggx#n_+mhsc@l)0914))egp0il#tun_=@$afnv
 DEBUG = True
 
 ALLOWED_HOSTS = ["paocejas.pythonanywhere.com"]
-# paocejas.pythonanywhere.com
+# "paocejas.pythonanywhere.com"
 
 # Application definition
 
