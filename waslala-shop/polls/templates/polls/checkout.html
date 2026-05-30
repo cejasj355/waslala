@@ -16,6 +16,7 @@
                     <div class="d-flex flex-column">
                         <h6 class="my-0">{{item.nombre}}</h6>
                         <small class="text-muted">Talle: {{item.talle}}</small>
+                        <small class="text-muted">Color: {{item.color}}</small>
                     </div>
                     <span class="text-muted">${{item.precio}}</span>
                     <span>x {{item.cantidad}}</span>
@@ -76,6 +77,13 @@
                                 class="form-check-input" checked required>
                             <label class="form-check-label" for="mp">
                                 <strong>Tarjeta de Crédito / Débito</strong> (Mercado Pago)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input id="efectivo" name="paymentMethod" type="radio" value="efectivo"
+                                class="form-check-input" required>
+                            <label class="form-check-label" for="efectivo">
+                                <strong>Efectivo / Transferencia</strong> (Retiro en local)
                             </label>
                         </div>
                     </div>

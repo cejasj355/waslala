@@ -66,3 +66,20 @@ class ProductoAdmin(admin.ModelAdmin):
             for variacion in color.variaciones.all()
         )
     get_stock_total.short_description = 'Stock Total (Global)'
+
+class ItemPedidoInline(admin.TabularInline):
+    model = ItemPedido
+    extra = 0
+    readonly_fields = ['variacion', 'cantidad', 'precio_unitario']
+
+@admin.register(Pedido)
+class PedidoAdmin(admin.ModelAdmin):
+    list_display = ['id', 'nombre', 'apellido', 'metodo_pago', 'estado', 'total', 'fecha_creacion']
+    list_filter = ['estado', 'metodo_pago', 'fecha_creacion']
+    search_fields = ['id', 'nombre', 'apellido', 'whatsapp', 'email']
+    inlines = [ItemPedidoInline]
+    
+    # Optimización de consultas para ver los ítems de los pedidos sin saturar la BD
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        return queryset.prefetch_related('items__variacion__producto_color__producto')

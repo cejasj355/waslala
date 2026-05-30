@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { font-family: Arial, sans-serif; color: #333; line-height: 1.6; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; }
+        .header { background-color: #111; color: #fff; padding: 15px; text-align: center; text-transform: uppercase; letter-spacing: 2px; }
+        .detalle-tabla { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .detalle-tabla th, .detalle-tabla td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+        .total { font-size: 18px; font-weight: bold; text-align: right; padding-top: 15px; }
+        .footer { margin-top: 30px; font-size: 12px; color: #777; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Waslala Shop</h2>
+        </div>
+        <p>¡Hola <strong>{{ pedido.nombre }}</strong>!</p>
+        <p>Tu pedido <strong>#{{ pedido.id }}</strong> se ha registrado con éxito y ya está en etapa de gestión. A continuación te dejamos el resumen de tu compra:</p>
+        
+        <table class="detalle-tabla">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Cant.</th>
+                    <th>Precio</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.variacion.producto_color.producto.nombre }} ({{ item.variacion.producto_color.color }} - Talle {{ item.variacion.talle }})</td>
+                    <td>{{ item.cantidad }}</td>
+                    <td>${{ item.precio_unitario }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <div class="total">
+            Total: ${{ pedido.total }}
+        </div>
+        
+        <hr style="border: 0; border-top: 1px solid #eee; margin-top: 30px;">
+        <p><strong>Datos de entrega proporcionados:</strong><br>
+        Dirección: {{ pedido.direccion }}<br>
+        WhatsApp: {{ pedido.whatsapp }}</p>
+        
+        <div class="footer">
+            <p>Este es un correo automático, por favor no lo respondas. Si necesitas modificar algún dato, comunícate con nosotros por WhatsApp.</p>
+        </div>
+    </div>
+</body>
+</html>

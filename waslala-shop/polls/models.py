@@ -62,3 +62,41 @@ class VariacionProducto(models.Model):
     def __str__(self):
         # Corregido: accedemos de manera segura a través de producto_color
         return f'{self.producto_color.producto.nombre} - {self.producto_color.color} - Talle: {self.talle}'
+
+class Pedido(models.Model):
+    ESTADOS = (
+        ('pendiente', 'Pendiente de Pago'),
+        ('pagado', 'Pagado / En Gestión'),
+        ('cancelado', 'Cancelado')
+    )
+    METODOS = (
+        ('mercadopago', 'Mercado Pago'),
+        ('efectivo', 'Efectivo / Transferencia'),
+    )
+
+    nombre = models.CharField(max_length=100)
+    apellido = models.CharField(max_length=100)
+    email = models.EmailField()
+    whatsapp = models.CharField(max_length=50)
+    direccion = models.CharField(max_length=250)
+    
+    metodo_pago = models.CharField(max_length=20, choices=METODOS)
+    estado = models.CharField(max_length=20, choices=ESTADOS, default='pendiente')
+    total = models.DecimalField(max_digits=10, decimal_places=0)
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-fecha_creacion']
+
+    def __str__(self):
+        return f"Pedido #{self.id} - {self.nombre} {self.apellido}"
+
+
+class ItemPedido(models.Model):
+    pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name='items')
+    variacion = models.ForeignKey(VariacionProducto, on_delete=models.PROTECT, related_name='items_vendidos')
+    cantidad = models.PositiveIntegerField(default=1)
+    precio_unitario = models.DecimalField(max_digits=10, decimal_places=0)
+
+    def __str__(self):
+        return f"{self.cantidad}x {self.variacion.producto_color.producto.nombre}"

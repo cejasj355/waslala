@@ -4,6 +4,9 @@ from .carrito import Carrito
 from django.http import JsonResponse
 import mercadopago
 from django.conf import settings
+from django.views.decorators.csrf import csrf_exempt
+import json
+from .utils import enviar_notificaciones_pedido
 # Create your views here.
 
 from django.http import HttpResponse
@@ -49,94 +52,152 @@ def carrito(request):
     })
 
 def checkout(request):
-    # Traemos el carrito de la sesión
     carrito_sesion = request.session.get('carrito', {})
-    
-    # Calculamos el total dinámico real sumando los totales de cada ítem
+    if not carrito_sesion:
+        return redirect('carrito')
+        
     total = sum(float(item['total']) for item in carrito_sesion.values())
 
     if request.method == 'POST':
-        # Capturamos y limpiamos los valores para asegurar que no sean None
         nombre = request.POST.get('nombre', '').strip()
         apellido = request.POST.get('apellido', '').strip()
+        email = request.POST.get('email', '').strip()
         whatsapp = request.POST.get('whatsapp', '').strip()
         direccion = request.POST.get('direccion', '').strip()
         metodo_pago = request.POST.get('paymentMethod')
 
-        # Si eligen efectivo o transferencia manual
-        if metodo_pago == 'efectivo' or metodo_pago == 'transferencia':
-            return redirect('orden_creada_manual')
+        # 1. CREAMOS EL PEDIDO EN BASE DE DATOS (Estado Inicial: Pendiente)
+        nuevo_pedido = Pedido.objects.create(
+            nombre=nombre,
+            apellido=apellido,
+            email=email,
+            whatsapp=whatsapp,
+            direccion=direccion,
+            metodo_pago=metodo_pago,
+            total=total,
+            estado='pendiente'
+        )
 
-        # --- SI ELIGEN MERCADO PAGO / TARJETAS ---
+        # 2. VOLCAMOS LOS ITEMS DEL CARRITO DE LA SESIÓN A LA BASE DE DATOS
+        for item_id, item_data in carrito_sesion.items():
+            variacion = get_object_or_404(VariacionProducto, id=int(item_id))
+            ItemPedido.objects.create(
+                pedido=nuevo_pedido,
+                variacion=variacion,
+                cantidad=item_data['cantidad'],
+                precio_unitario=float(item_data['precio'])
+            )
+
+        # === CASO A: EFECTIVO / TRANSFERENCIA MANUAL ===
+        if metodo_pago == 'efectivo':
+            # Al ser manual, ya le notificamos directamente al admin la orden pendiente
+            enviar_notificaciones_pedido(nuevo_pedido)
+            
+            # Vaciamos el carrito de compras
+            request.session['carrito'] = {}
+            request.session.modified = True
+            
+            return render(request, 'polls/index.html', {'alerta_pedido': True, 'pedido': nuevo_pedido})
+
+        # === CASO B: MERCADO PAGO ===
         elif metodo_pago == 'mercadopago':
-            sdk = mercadopago.SDK("APP_USR-4754667850619623-052822-2c4347c07dabc450fd876754ea2662e0-3434911252")
+            sdk = mercadopago.SDK("")
 
-            # Limpieza estricta del número de WhatsApp (Mercado Pago solo quiere dígitos)
             whatsapp_limpio = "".join(filter(str.isdigit, whatsapp))
             if not whatsapp_limpio:
-                whatsapp_limpio = "11111111" # Valor por defecto si mandan texto puro
+                whatsapp_limpio = "11111111"
 
-            # Construimos la preferencia SIN la propiedad auto_return para entorno Localhost
+            # Configuramos la preferencia enviando nuestro ID como external_reference
             preference_data = {
                 "items": [
                     {
-                        "title": "Pedido en Waslala Shop",
+                        "title": f"Pedido #{nuevo_pedido.id} en Waslala Shop",
                         "quantity": 1,
                         "currency_id": "ARS",
-                        "unit_price": float(total) if total > 0 else 100.0
+                        "unit_price": float(total)
                     }
                 ],
                 "payer": {
-                    "name": nombre if nombre else "Cliente",
-                    "surname": apellido if apellido else "Waslala",
-                    "phone": {
-                        "number": whatsapp_limpio
-                    },
-                    "address": {
-                        "street_name": direccion if direccion else "Direccion no especificada"
-                    }
+                    "name": nombre,
+                    "surname": apellido,
+                    "email": email,
+                    "phone": {"number": whatsapp_limpio},
+                    "address": {"street_name": direccion}
                 },
+                # Vinculamos Mercado Pago con el ID de nuestra base de datos
+                "external_reference": str(nuevo_pedido.id),
+                # URL pública de tu servidor (en producción) donde llegará el aviso IPN
+                "notification_url": "https://tu-dominio-produccion.com/webhook-mp/", 
                 "back_urls": {
-                    "success": "http://127.0.0.1:8000/",  # Puedes cambiarlo a tus vistas de éxito definitivas
+                    "success": "http://127.0.0.1:8000/",  
                     "failure": "http://127.0.0.1:8000/",
                     "pending": "http://127.0.0.1:8000/"
-                }
-                # Se removió "auto_return": "approved" para evitar el error 400 en pruebas locales
+                },
+                "auto_return": "approved"
             }
 
-            # Enviar la solicitud a la API de Mercado Pago
             preference_response = sdk.preference().create(preference_data)
             preference = preference_response.get("response")
 
-            # Si la respuesta es inválida o nula, evitamos que rompa el servidor
             if preference is None:
-                print("--- ERROR: La API de Mercado Pago no devolvió una respuesta válida ---")
-                print("Código de estado HTTP:", preference_response.get("status"))
                 return render(request, 'polls/checkout.html', {
-                    'carrito': carrito_sesion, 
-                    'total': total,
-                    'error': 'Error de comunicación con la pasarela de pagos.'
+                    'carrito': carrito_sesion, 'total': total, 'error': 'Error al conectar con Mercado Pago.'
                 })
 
-            # Leemos el init_point con .get() de forma totalmente segura
             init_point = preference.get("init_point") 
-
             if init_point:
-                # Si todo está bien, redirige al checkout de Mercado Pago
+                # Vaciamos el carrito antes de redirigir al portal de pagos
+                request.session['carrito'] = {}
+                request.session.modified = True
                 return redirect(init_point)
-            else:
-                # Si falla por cualquier otra cosa, lo imprime en terminal
-                print("\n❌ --- DETALLE DEL RECHAZO DE MERCADO PAGO ---")
-                print("Respuesta completa de la API:", preference)
-                print("---------------------------------------------\n")
-                
-                return render(request, 'polls/checkout.html', {
-                    'carrito': carrito_sesion, 
-                    'total': total,
-                    'error': 'Mercado Pago rechazó los datos del formulario. Revisa los campos ingresados.'
-                })
-
+            
     return render(request, 'polls/checkout.html', {'carrito': carrito_sesion, 'total': total})
+
+@csrf_exempt
+def webhook_mercadopago(request):
+    if request.method == 'POST':
+        sdk = mercadopago.SDK("")
+        
+        try:
+            data = json.loads(request.body)
+        except Exception:
+            return HttpResponse(status=400)
+            
+        # Comprobamos que la notificación recibida sea sobre un pago ('payment')
+        if data.get("type") == "payment":
+            id_pago = data["data"]["id"]
+            
+            # Consultamos de forma segura el estado real de la transacción a la API de Mercado Pago
+            resultado_pago = sdk.payment().get(id_pago)
+            info_pago = resultado_pago.get("response")
+            
+            if info_pago and info_pago.get("status") == "approved":
+                # Rescatamos el ID de nuestro pedido guardado en la referencia externa
+                pedido_id = info_pago.get("external_reference")
+                
+                try:
+                    pedido = Pedido.objects.get(id=pedido_id)
+                    
+                    # Si el pedido no fue marcado como pagado todavía (evita duplicar acciones)
+                    if pedido.estado != 'pagado':
+                        pedido.estado = 'pagado'
+                        pedido.save()
+                        
+                        # Descontamos stock real de cada variación comprada en la tienda
+                        for item in pedido.items.all():
+                            variacion = item.variacion
+                            if variacion.stock >= item.cantidad:
+                                variacion.stock -= item.cantidad
+                                variacion.save()
+                        
+                        # DISPARAMOS EL COMBO DE ALERTAS AUTOMÁTICAS (Mail + Celular)
+                        enviar_notificaciones_pedido(pedido)
+                        
+                except Pedido.DoesNotExist:
+                    return HttpResponse(status=404)
+                    
+        return HttpResponse(status=200) # Le respondemos 200 a MP para indicarle que recibimos el aviso
+    return HttpResponse(status=400)
 
 def agregar_ajax(request, variacion_id):
     carrito = Carrito(request)

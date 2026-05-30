@@ -788,4 +788,5 @@ div .form-login{
 .list-group-item{
     display: grid;
     grid-template-columns: repeat(4,auto);
+    row-gap: 0.5rem;
 }
