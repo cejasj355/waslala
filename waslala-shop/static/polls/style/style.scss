@@ -10,6 +10,7 @@
     padding: 0%;
 }
 
+
 //2do index
 :root {
       --waslala-red: #8b0000;
@@ -693,7 +694,7 @@ div .form-login{
 
 .card img {
   width: 100%;
-  height: 250px;
+  height: 400px;
   object-fit: cover; /* Mantiene la proporción de la foto de calzado */
   display: block;
 }
@@ -713,6 +714,7 @@ div .form-login{
 @media (max-width: 900px) {
   .card {
     flex: 0 0 calc(50% - 10px); /* 2 productos por pantalla */
+    
   }
 }
 
@@ -774,4 +776,16 @@ div .form-login{
   .nav-btn {
     display: none; 
   }
+}
+.card-a{
+    text-decoration: none;
+    color: #000;
+}
+.card-a:hover{
+    color: #b4271d;
+    transition: 1s;
+}
+.list-group-item{
+    display: grid;
+    grid-template-columns: repeat(4,auto);
 }

@@ -48,7 +48,7 @@
 
                                 <!-- Accesorios (Asegúrate de cambiar el '#' por tu url de accesorios cuando la tengas) -->
                                 <a class="nav-link-custom {% if request.resolver_match.url_name == 'accesorios' %}active{% endif %}"
-                                    href="#">
+                                    href="{% url 'accesorios' %}">
                                     Accesorios
                                 </a>
                             </div>
@@ -96,27 +96,14 @@
         <div class="container-fluid px-lg-5">
             <div class="row g-5">
                 <div class="col-lg-4">
-                    <a class="footer-logo mb-4 d-block" href="#">WASLALA EDITORIAL</a>
-                    <p class="label-caps text-muted mb-4" style="font-size: 9px; line-height: 1.8;">
-                        A multi-disciplinary studio focusing on the intersection of footwear, architecture, and
-                        contemporary art. Based in London.
-                    </p>
+                    <a class="footer-logo mb-4 d-block" href="#">WASLALA</a>
                     <p class="label-caps text-dark mb-0" style="font-size: 9px;">
-                        © 2024 WASLALA EDITORIAL. ALL RIGHTS RESERVED.
+                        © 2026 WASLALA EDITORIAL. ALL RIGHTS RESERVED.
                     </p>
                 </div>
                 <div class="col-lg-4">
                     <div class="row">
-                        <div class="col-6 d-flex flex-column gap-3">
-                            <a class="footer-link" href="#">Shipping</a>
-                            <a class="footer-link" href="#">Returns</a>
-                            <a class="footer-link" href="#">Terms</a>
-                        </div>
-                        <div class="col-6 d-flex flex-column gap-3">
-                            <a class="footer-link" href="#">Privacy</a>
-                            <a class="footer-link" href="#">Contact</a>
-                            <a class="footer-link" href="#">Newsletter</a>
-                        </div>
+                        
                     </div>
                 </div>
                 <div class="col-lg-4 text-lg-end">
@@ -127,9 +114,8 @@
                     <div class="d-flex justify-content-lg-end gap-4">
                         <a class="label-caps text-dark text-decoration-none" href="#"
                             style="font-size: 10px;">Instagram</a>
-                        <a class="label-caps text-dark text-decoration-none" href="#" style="font-size: 10px;">Vimeo</a>
                         <a class="label-caps text-dark text-decoration-none" href="#"
-                            style="font-size: 10px;">Pinterest</a>
+                            style="font-size: 10px;">Whatsapp</a>
                     </div>
                 </div>
             </div>

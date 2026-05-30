@@ -5,6 +5,7 @@ from django.conf.urls.static import static # Importante
 urlpatterns = [
     path("", views.index, name="index"),
     path('catalogo/', views.catalogo, name='catalogo'),
+    path('accesorios/', views.accesorios, name='accesorios'),
     path('producto/<slug:slug>/', views.producto, name='producto'),
     path('login/', views.login, name='login'),
     path('carrito/', views.carrito, name='carrito'),
