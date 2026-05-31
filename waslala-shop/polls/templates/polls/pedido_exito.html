@@ -1,0 +1,45 @@
+{% extends 'polls/base.html' %} 
+{% block content %}
+<div class="container my-5 py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6 text-center">
+            
+            <div class="mb-4">
+                <span class="material-symbols-outlined text-success" style="font-size: 5rem;">
+                    check_circle
+                </span>
+            </div>
+
+            <h1 class="fw-bold text-dark mb-3">¡Pedido recibido con éxito!</h1>
+            <p class="fs-5 text-muted mb-4">
+                Hola <strong class="text-dark">{{ pedido.nombre }}</strong>, tu orden <span class="badge bg-secondary">#{{ pedido.id }}</span> ha sido registrada correctamente en nuestro sistema.
+            </p>
+
+            <div class="card border-0 bg-light p-4 mb-4 rounded-3 text-start">
+                <div class="d-flex align-items-start">
+                    <span class="material-symbols-outlined text-primary me-3 mt-1">
+                        mail
+                    </span>
+                    <div>
+                        <h5 class="fw-bold text-dark mb-1">Te enviamos un email</h5>
+                        <p class="text-muted mb-0 small">
+                            Revisá tu casilla de correo (<span class="text-dark">{{ pedido.email }}</span>). Te mandamos el detalle completo de los productos y los datos para realizar la transferencia o retirar en el local. 
+                            <em>Si no lo encontrás en unos minutos, chequeá la carpeta de Spam.</em>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+                <a href="{% url 'catalogo' %}" class="btn btn-dark btn-lg px-4 gap-3 rounded-pill fs-6">
+                    Seguir comprando
+                </a>
+                <a href="https://wa.me/{{ pedido.whatsapp }}" target="_blank" class="btn btn-outline-success btn-lg px-4 rounded-pill fs-6 d-inline-flex align-items-center justify-content-center">
+                    Enviar comprobante por WhatsApp
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

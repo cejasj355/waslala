@@ -5,42 +5,106 @@
 
 {% block content %}
 <div class="container-xxl px-4 py-5">
-    <div class="contenedor-productos">
+    <div class="row">
+        <div class="col-lg-3 mb-5">
+            <div class="card border-0 bg-light p-4 rounded-3">
+                <h4 class="fw-bold text-dark mb-4 d-flex align-items-center">
+                    <span class="material-symbols-outlined me-2">tune</span> Filtros
+                </h4>
+                
+                <form method="GET" action="">
+                    
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-uppercase small text-muted mb-3">Categorías</h6>
+                        {% for cat in categorias_filtro %}
+                        <div class="form-check mb-2">
+                            <input class="form-check-input text-dark" type="checkbox" name="categoria" value="{{ cat.slug }}" id="cat-{{ cat.slug }}"
+                            {% if cat.slug in categorias_seleccionadas %}checked{% endif %}>
+                            <label class="form-check-label small" for="cat-{{ cat.slug }}">
+                                {{ cat.nombre }}
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <hr class="my-3 text-muted opacity-25">
+
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-uppercase small text-muted mb-3">Talles</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for talle in talles_filtro %}
+                            <input type="checkbox" class="btn-check" name="talle" value="{{ talle }}" id="talle-{{ talle }}"
+                            {% if talle in talles_seleccionados %}checked{% endif %}>
+                            <label class="btn btn-outline-dark btn-sm rounded-3 px-3 py-1 fw-semibold" for="talle-{{ talle }}">
+                                {{ talle }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <hr class="my-3 text-muted opacity-25">
+
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-uppercase small text-muted mb-3">Precio Máximo</h6>
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text bg-white border-end-0">$</span>
+                            <input type="number" class="form-control border-start-0" name="precio_max" placeholder="Hasta..." value="{{ precio_max_seleccionado }}">
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-dark btn-sm rounded-pill py-2 fw-bold">
+                            Aplicar Filtros
+                        </button>
+                        {% if categorias_seleccionadas or talles_seleccionados or precio_max_seleccionado %}
+                        <a href="{% url 'catalogo' %}" class="btn btn-outline-secondary btn-sm rounded-pill py-1 small">
+                            Limpiar Filtros
+                        </a>
+                        {% endif %}
+                    </div>
+                    
+                </form>
+            </div>
+        </div>
+
         <!-- Product Grid -->
-        <div class="">
-            <div class="grid-productos">
-                <!-- Product 1 -->
-                {% for p in productos %}
+        <div class="col-lg-9">
+            <div class="contenedor-productos">
+
+                <div class="grid-productos">
+                    <!-- Product 1 -->
+                    {% for p in productos %}
                     {% if p.categoria.slug == "accesorios" %}
-                        <div class="card" style="width: 18rem;">
-                            <a class="card-a" href="{% url 'producto' p.slug %}">
-                                {% comment %} 
-                                Buscamos el primer color cargado en este producto para mostrar su imagen principal
-                                {% endcomment %}
-                                {% with primer_color=p.colores.first %}
-                                    {% if primer_color %}
-                                        <img src="{{ primer_color.imagen_principal.url }}" class="card-img-top" alt="{{ p.nombre }}">
-                                    {% else %}
-                                        <!-- Imagen de marcador de posición (placeholder) si el producto no tiene colores/fotos -->
-                                        <div class="card-img-top bg-light text-muted text-center py-5 small">
-                                            Sin imagen
-                                        </div>
-                                    {% endif %}
-                                {% endwith %}
-                                <div class="card-body">
-                                    <div class="card-body-data">
-                                        <h5 class="card-title">{{ p.nombre }}</h5>
+                    <div class="card" style="width: 18rem;">
+                        <a class="card-a" href="{% url 'producto' p.slug %}">
+                            {% comment %} 
+                            Buscamos el primer color cargado en este producto para mostrar su imagen principal
+                            {% endcomment %}
+                            {% with primer_color=p.colores.first %}
+                            {% if primer_color %}
+                            <img src="{{ primer_color.imagen_principal.url }}" class="card-img-top" alt="{{ p.nombre }}">
+                            {% else %}
+                            <!-- Imagen de marcador de posición (placeholder) si el producto no tiene colores/fotos -->
+                            <div class="card-img-top bg-light text-muted text-center py-5 small">
+                                Sin imagen
+                            </div>
+                            {% endif %}
+                            {% endwith %}
+                            <div class="card-body">
+                                <div class="card-body-data">
+                                    <h5 class="card-title">{{ p.nombre }}</h5>
                                         <p class="card-price">${{ p.precio }}</p>
                                     </div>
                                 </div>
                             </a>
                         </div>
-                    {% endif %}
-                {% endfor %}
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                <!-- Pagination -->
             </div>
         </div>
-        <!-- Pagination -->
-    </div>
-</div>
-
+    </div>    
+</div>    
 {% endblock %}

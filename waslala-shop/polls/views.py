@@ -14,16 +14,115 @@ from django.http import HttpResponse
 def index(request):
     return render(request, 'polls/index.html')
 
+# polls/views.py
+
 def catalogo(request):
+    """
+    Vista del catálogo principal con filtros dinámicos de Categorías,
+    Talles (trayendo solo los existentes en la BD con stock) y Precios.
+    """
     productos = Producto.objects.all()
 
-    return render(request, 'polls/catalogo.html', {'productos': productos})
+    # 1. Capturamos los filtros de la URL
+    cat_urls = request.GET.getlist('categoria')
+    talles_urls = request.GET.getlist('talle')
+    precio_max = request.GET.get('precio_max', '').strip()
+
+    # 2. Excluimos accesorios (como hacías originalmente) y filtramos por categorías
+    productos = productos.exclude(categoria__slug='accesorios')
+    if cat_urls:
+        productos = productos.filter(categoria__slug__in=cat_urls)
+
+    # 3. Aplicamos el filtro de Talles seleccionados por el usuario
+    if talles_urls:
+        productos = productos.filter(
+            colores__variaciones__talle__in=talles_urls,
+            colores__variaciones__stock__gt=0
+        ).distinct()
+
+    # 4. Aplicamos el filtro de Precio Máximo
+    if precio_max:
+        try:
+            productos = productos.filter(precio__lte=float(precio_max))
+        except ValueError:
+            pass
+
+    # =========================================================================
+    # 🔥 MAGIA ACÁ: TRAER SOLO LOS TALLES EXISTENTES Y CON STOCK REAL EN LA BD
+    # =========================================================================
+    # Buscamos en VariacionProducto todos los talles donde el stock sea mayor a 0,
+    # sacamos los valores de la columna 'talle' y usamos distinct() para que no se repitan.
+    talles_en_bd = VariacionProducto.objects.filter(stock__gt=0)\
+                                             .exclude(producto_color__producto__categoria__slug='accesorios')\
+                                             .values_list('talle', flat=True)\
+                                             .distinct()
+    
+    # Ordenamos la lista de talles para que quede impecable en el HTML
+    talles_filtro = sorted(list(talles_en_bd))
+    # 5. Traemos las categorías para el filtro lateral
+    categorias_filtro = Categoria.objects.exclude(slug="accesorios").order_by('nombre')
+
+    context = {
+        'productos': productos,
+        'categorias_filtro': categorias_filtro,
+        'talles_filtro': talles_filtro,  # <-- Ahora viajan solo los talles reales de tu BD
+        'categorias_seleccionadas': cat_urls,
+        'talles_seleccionados': talles_urls,
+        'precio_max_seleccionado': precio_max,
+    }
+    return render(request, 'polls/catalogo.html', context)
+
+# polls/views.py
 
 def accesorios(request):
-    accesorios = get_object_or_404(Categoria, slug='accesorios')
-    producto_filtrado = accesorios.productos.all()
-    return render(request, 'polls/accesorios.html', {'productos': producto_filtrado})
+    """
+    Vista exclusiva para Accesorios con soporte para filtros dinámicos 
+    de Talles cargados en la BD y Rango de Precios.
+    """
+    # 1. Obtenemos la categoría base de accesorios o tiramos un 404 si no existe
+    categoria_accesorios = get_object_or_404(Categoria, slug='accesorios')
+    productos = categoria_accesorios.productos.all()
 
+    # 2. Capturamos los parámetros de filtrado desde la URL (Método GET)
+    talles_urls = request.GET.getlist('talle')
+    precio_max = request.GET.get('precio_max', '').strip()
+
+    # 3. Aplicamos el filtro de Talles en caso de que se seleccionen
+    # Evaluamos que las variaciones correspondan al talle y tengan stock disponible (> 0)
+    if talles_urls:
+        productos = productos.filter(
+            colores__variaciones__talle__in=talles_urls,
+            colores__variaciones__stock__gt=0
+        ).distinct()
+
+    # 4. Aplicamos el filtro de Precio Máximo
+    if precio_max:
+        try:
+            productos = productos.filter(precio__lte=float(precio_max))
+        except ValueError:
+            pass
+
+    # 5. Mágia de Talles Dinámicos: Traemos SOLO los talles existentes en la BD con stock real
+    # Pero acá los filtramos para que pertenezcan únicamente a la categoría accesorios
+    talles_en_bd = VariacionProducto.objects.filter(
+        stock__gt=0,
+        producto_color__producto__categoria=categoria_accesorios
+    ).values_list('talle', flat=True).distinct()
+    
+    # Los ordenamos de forma prolija (alfabética o numérica)
+    talles_filtro = sorted(list(talles_en_bd))
+
+    # Contexto para renderizar la plantilla de accesorios
+    context = {
+        'productos': productos,
+        'talles_filtro': talles_filtro,
+        'talles_seleccionados': talles_urls,
+        'precio_max_seleccionado': precio_max,
+        # Dejamos 'categorias_filtro' vacío o no lo iteramos, ya que estamos fijos en Accesorios
+        'categorias_filtro': [], 
+        'categorias_seleccionadas': []
+    }
+    return render(request, 'polls/accesorios.html', context)
 
 def producto(request, slug):
     # Obtengo los datos del producto seleccionado, por el slug
@@ -97,7 +196,7 @@ def checkout(request):
             request.session['carrito'] = {}
             request.session.modified = True
             
-            return render(request, 'polls/index.html', {'alerta_pedido': True, 'pedido': nuevo_pedido})
+            return render(request, 'polls/pedido_exito.html', {'alerta_pedido': True, 'pedido': nuevo_pedido})
 
         # === CASO B: MERCADO PAGO ===
         elif metodo_pago == 'mercadopago':
@@ -111,10 +210,10 @@ def checkout(request):
             preference_data = {
                 "items": [
                     {
-                        "title": f"Pedido #{nuevo_pedido.id} en Waslala Shop",
+                        "title": f"Pedido #{nuevo_pedido.id} en Waslala Shoes",
                         "quantity": 1,
                         "currency_id": "ARS",
-                        "unit_price": float(total)
+                        "unit_price": int(total)
                     }
                 ],
                 "payer": {
@@ -127,7 +226,7 @@ def checkout(request):
                 # Vinculamos Mercado Pago con el ID de nuestra base de datos
                 "external_reference": str(nuevo_pedido.id),
                 # URL pública de tu servidor (en producción) donde llegará el aviso IPN
-                "notification_url": "https://tu-dominio-produccion.com/webhook-mp/", 
+                "notification_url": "https://waslalashoes.com.ar/webhook-mp/", 
                 "back_urls": {
                     "success": "http://127.0.0.1:8000/",  
                     "failure": "http://127.0.0.1:8000/",

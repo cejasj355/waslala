@@ -15,9 +15,9 @@ def enviar_notificaciones_pedido(pedido):
         html_content = render_to_string('polls/emails/detalle_pedido.html', context)
         
         mail_cliente = EmailMultiAlternatives(
-            subject=f"Tu pedido #{pedido.id} está en gestión - Waslala Shop",
+            subject=f"Tu pedido #{pedido.id} está en gestión - Waslala Shoes",
             body=f"Hola {pedido.nombre}, recibimos tu pedido con éxito y está siendo procesado.",
-            from_email='Waslala Shop <tu-email-de-gmail@gmail.com>',
+            from_email='Waslala Shoes <waslalastyle@gmail.com>',
             to=[pedido.email]
         )
         mail_cliente.attach_alternative(html_content, "text/html")
