@@ -24,9 +24,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-9rqefy*w%an)ggx#n_+mhsc@l)0914))egp0il#tun_=@$afnv'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = True
 
-ALLOWED_HOSTS = ['www.waslalashoes.com.ar']
+ALLOWED_HOSTS = ["paocejas.pythonanywhere.com",
+                 ""]
 # "paocejas.pythonanywhere.com"
 
 # Application definition

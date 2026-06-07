@@ -22,7 +22,6 @@ class VariacionInline(admin.TabularInline):
     model = VariacionProducto
     extra = 1
 
-
 @admin.register(ProductoColor)
 class ProductoColorAdmin(admin.ModelAdmin):
     list_display = ['producto', 'color', 'get_stock_color']
