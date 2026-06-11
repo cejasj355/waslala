@@ -4,7 +4,8 @@ from .carrito import Carrito
 from django.http import JsonResponse
 import mercadopago
 from django.conf import settings
-import slugify, random
+import random
+from django.utils.text import slugify as django_slugify
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 import json
