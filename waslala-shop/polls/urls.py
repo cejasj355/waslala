@@ -15,7 +15,17 @@ urlpatterns = [
     # 1. RUTAS AJAX (Ponelas juntas para evitar conflictos de parámetros)
     path('carrito/actualizar/<int:variacion_id>/', views.actualizar_carrito_ajax, name='actualizar_carrito_ajax'),
     path('agregar/<int:variacion_id>/', views.agregar_ajax, name='agregar_ajax'),
-    path('webhook-mp/', views.webhook_mercadopago, name='webhook_mercadopago')
+    path('webhook-mp/', views.webhook_mercadopago, name='webhook_mercadopago'),
+    path('sistema/inventario/', views.panel_inventario, name='panel_inventario'),
+    path('sistema/inventario/update/<int:variacion_id>/', views.cambiar_stock_ajax, name='cambiar_stock_ajax'),
+    path('sistema/inventario/nuevo/', views.crear_producto_unificado, name='crear_producto_unificado'),
+    # 🛍️ NUEVAS RUTAS PARA PEDIDOS
+    path('sistema/pedidos/', views.panel_pedidos, name='panel_pedidos'),
+    
+    # 🏷️ NUEVAS RUTAS PARA CATEGORÍAS
+    path('sistema/categorias/', views.panel_categorias, name='panel_categorias'),
+    path('sistema/categorias/guardar/', views.guardar_categoria, name='guardar_categoria'),
+    path('sistema/categorias/eliminar/<int:categoria_id>/', views.eliminar_categoria, name='eliminar_categoria')
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

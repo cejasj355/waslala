@@ -16,6 +16,7 @@
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
         rel="stylesheet" />
     <title>{% block title %}{% endblock %} | Waslala Shoes</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'polls/img/favicon.ico' %}">
     <link rel="stylesheet" href="{% static 'polls/style/style.css' %}">
 </head>
 
@@ -96,9 +97,9 @@
         <div class="container-fluid px-lg-5">
             <div class="row g-5">
                 <div class="col-lg-4">
-                    <a class="footer-logo mb-4 d-block" href="#">WASLALA</a>
+                    <a class="footer-logo mb-4 d-block" href="{% url 'index' %}">WASLALA SHOES</a>
                     <p class="label-caps text-dark mb-0" style="font-size: 9px;">
-                        © 2026 WASLALA EDITORIAL. ALL RIGHTS RESERVED.
+                        © 2026 WASLALA SHOES. ALL RIGHTS RESERVED.
                     </p>
                 </div>
                 <div class="col-lg-4">
@@ -114,7 +115,7 @@
                     <div class="d-flex justify-content-lg-end gap-4">
                         <a class="label-caps text-dark text-decoration-none" href="https://www.instagram.com/waslala.co/"
                             style="font-size: 10px;">Instagram</a>
-                        <a class="label-caps text-dark text-decoration-none" href="#"
+                        <a class="label-caps text-dark text-decoration-none" href="https://api.whatsapp.com/send?phone=+3513210946&text=Hola%20Waslalaaa!%20"
                             style="font-size: 10px;">Whatsapp</a>
                     </div>
                 </div>

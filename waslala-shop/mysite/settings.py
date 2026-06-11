@@ -26,8 +26,11 @@ SECRET_KEY = 'django-insecure-9rqefy*w%an)ggx#n_+mhsc@l)0914))egp0il#tun_=@$afnv
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["paocejas.pythonanywhere.com",
-                 ""]
+ALLOWED_HOSTS = [
+    'paocejas.pythonanywhere.com', 
+    '127.0.0.1', 
+    'localhost'
+]
 # "paocejas.pythonanywhere.com"
 
 # Application definition
@@ -50,6 +53,9 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    
+    # 🚀 TU NUEVA REDIRECCIÓN AUTOMÁTICA AQUÍ:
+    'polls.middleware.RedireccionarAdminMiddleware',
 ]
 
 ROOT_URLCONF = 'mysite.urls'
@@ -138,3 +144,4 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'waslalastyle@gmail.com'
 EMAIL_HOST_PASSWORD = ''
+LOGIN_REDIRECT_URL = '/sistema/inventario/'

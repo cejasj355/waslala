@@ -5,6 +5,9 @@
   --bs-primary: #000000;
   --brand-red: #b4271d;
   --brand-gold: #c5a059;
+  --sidebar-bg: #1e2229;
+  --sidebar-text: #adb5bd;
+  --body-bg: #f4f6f9;
 }
 
 * {
@@ -136,7 +139,10 @@ body {
   overflow-x: hidden;
 }
 
-h1, h2, h3, .serif-font {
+h1,
+h2,
+h3,
+.serif-font {
   font-family: "Playfair Display", serif;
   letter-spacing: -0.02em;
 }
@@ -499,7 +505,8 @@ footer {
     font-size: 14px;
   }
 }
-.container-sm, .container-xxl {
+.container-sm,
+.container-xxl {
   max-width: 100%;
 }
 
@@ -530,7 +537,9 @@ div .form-login {
 .grid-productos {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  justify-content: center;
+  margin: auto;
+  -moz-column-gap: 2rem;
+       column-gap: 2rem;
 }
 
 .grid-productos .card {
@@ -606,7 +615,8 @@ div .form-login {
 /* Contenedor principal */
 #carouselExample {
   width: 100%;
-  max-width: 480px; /* Ajustalo al ancho de tu diseño editorial */
+  max-width: 480px;
+  /* Ajustalo al ancho de tu diseño editorial */
   margin: 0 auto;
   position: relative;
 }
@@ -615,7 +625,8 @@ div .form-login {
 .carousel-inner {
   position: relative;
   width: 100%;
-  height: 600px; /* IMPORTANTE: Poné la altura exacta que quieras que tenga el collage */
+  height: 600px;
+  /* IMPORTANTE: Poné la altura exacta que quieras que tenga el collage */
   overflow: hidden;
   background-color: #fff;
 }
@@ -631,7 +642,8 @@ div .form-login {
   width: 100%;
   height: 100%;
   -o-object-fit: contain;
-     object-fit: contain; /* O 'cover' si querés que llene todo el cuadro como en tu diseño editorial */
+     object-fit: contain;
+  /* O 'cover' si querés que llene todo el cuadro como en tu diseño editorial */
   display: block;
 }
 
@@ -664,17 +676,21 @@ div .form-login {
   /* Truco para un deslizamiento suave y tipo "imán" */
   scroll-snap-type: x mandatory;
   /* Ocultar barra de scroll en navegadores modernos si se desea */
-  scrollbar-width: none; /* Firefox */
+  scrollbar-width: none;
+  /* Firefox */
 }
 
 .carousel::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
+  display: none;
+  /* Chrome, Safari, Opera */
 }
 
 /* Las Tarjetas de Producto */
 .card {
-  flex: 0 0 calc(33.333% - 14px); /* Muestra 3 productos por pantalla en escritorio */
-  min-width: 250px; /* Evita que se encojan demasiado */
+  flex: 0 0 calc(33.333% - 14px);
+  /* Muestra 3 productos por pantalla en escritorio */
+  min-width: 250px;
+  /* Evita que se encojan demasiado */
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
@@ -695,7 +711,8 @@ div .form-login {
   width: 100%;
   height: 400px;
   -o-object-fit: cover;
-     object-fit: cover; /* Mantiene la proporción de la foto de calzado */
+     object-fit: cover;
+  /* Mantiene la proporción de la foto de calzado */
   display: block;
 }
 
@@ -713,26 +730,30 @@ div .form-login {
 /* Responsivo para Tablets y Móviles */
 @media (max-width: 900px) {
   .card {
-    flex: 0 0 calc(50% - 10px); /* 2 productos por pantalla */
+    flex: 0 0 calc(50% - 10px);
+    /* 2 productos por pantalla */
   }
 }
 @media (max-width: 600px) {
   .card {
-    flex: 0 0 85%; /* 1 producto casi completo, dejando ver un trozo del siguiente */
+    flex: 0 0 85%;
+    /* 1 producto casi completo, dejando ver un trozo del siguiente */
   }
 }
 .carousel-container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 20px;
-  position: relative; /* Clave para las flechas */
+  position: relative;
+  /* Clave para las flechas */
   font-family: "Segoe UI", sans-serif;
 }
 
 /* Estilo base para ambos botones */
 .nav-btn {
   position: absolute;
-  top: 55%; /* Centrado vertical aproximado respecto a las tarjetas */
+  top: 55%;
+  /* Centrado vertical aproximado respecto a las tarjetas */
   transform: translateY(-50%);
   background-color: rgba(255, 255, 255, 0.9);
   color: #333;
@@ -789,4 +810,67 @@ div .form-login {
   display: grid;
   grid-template-columns: repeat(4, auto);
   row-gap: 0.5rem;
+}
+
+/* Estilos del Menú Lateral */
+.sidebar {
+  background-color: var(--sidebar-bg);
+  min-height: 100vh;
+  color: var(--sidebar-text);
+}
+
+.sidebar .nav-link {
+  color: var(--sidebar-text);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.sidebar-header {
+  padding: 20px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.seccion-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  padding: 15px 20px 5px 20px;
+  color: #6c757d;
+  font-weight: bold;
+}
+
+/* Filas de Productos de Stock */
+.producto-row {
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #e3e6f0;
+  padding: 15px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+}
+
+.talle-box {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  padding: 8px;
+  min-width: 90px;
+  text-align: center;
+}
+
+.btn-qty {
+  padding: 1px 8px;
+  font-weight: bold;
+  font-size: 0.9rem;
 }/*# sourceMappingURL=style.css.map */

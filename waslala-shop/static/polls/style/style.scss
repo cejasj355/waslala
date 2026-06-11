@@ -4,8 +4,12 @@
     --bs-primary: #000000;
     --brand-red: #b4271d;
     --brand-gold: #c5a059;
+    --sidebar-bg: #1e2229;
+    --sidebar-text: #adb5bd;
+    --body-bg: #f4f6f9;
 }
-*{
+
+* {
     margin: 0;
     padding: 0%;
 }
@@ -13,142 +17,160 @@
 
 //2do index
 :root {
-      --waslala-red: #8b0000;
-      --waslala-gold: #c5a059;
-    }
+    --waslala-red: #8b0000;
+    --waslala-gold: #c5a059;
+}
 
-    .bg-waslala-red { background-color: var(--waslala-red); }
-    .text-waslala-red { color: var(--waslala-red); }
-    
-    /* Hero Collage Section */
-    .hero-collage-container {
-      position: relative;
-      height: 90vh;
-      width: 100%;
-      background-color: #000;
-      overflow: hidden;
-    }
-    
-    .collage-bg {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      opacity: 0.6;
-      filter: grayscale(100%);
-    }
+.bg-waslala-red {
+    background-color: var(--waslala-red);
+}
 
-    .collage-overlay-element {
-      position: absolute;
-      z-index: 2;
-    }
+.text-waslala-red {
+    color: var(--waslala-red);
+}
 
-    .accent-rose {
-      top: 10%;
-      left: 5%;
-      width: 300px;
-      filter: drop-shadow(10px 10px 20px rgba(0,0,0,0.5));
-    }
+/* Hero Collage Section */
+.hero-collage-container {
+    position: relative;
+    height: 90vh;
+    width: 100%;
+    background-color: #000;
+    overflow: hidden;
+}
 
-    .hero-text-block {
-      bottom: 10%;
-      left: 10%;
-      max-width:100%;
-      background: rgba(255, 255, 255, 0.9);
-      padding: 2rem;
-      border-left: 8px solid var(--waslala-red);
-    }
+.collage-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.6;
+    filter: grayscale(100%);
+}
 
-    /* Buttons */
-    .btn-waslala {
-      background-color: var(--waslala-red);
-      color: white;
-      border-radius: 0;
-      padding: 12px 30px;
-      text-transform: uppercase;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      transition: all 0.3s ease;
-      border: none;
-    }
-    .btn-waslala:hover {
-      background-color: #600000;
-      color: var(--waslala-gold);
-    }
+.collage-overlay-element {
+    position: absolute;
+    z-index: 2;
+}
 
-    /* Product Cards */
-    .product-card {
-      border: none;
-      background: transparent;
-      margin-bottom: 2rem;
-    }
-    .product-image-wrapper {
-      position: relative;
-      overflow: hidden;
-      aspect-ratio: 3/4;
-      background-color: #eee;
-    }
-    .product-image-wrapper img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.8s ease;
-    }
-    .product-card:hover img {
-      transform: scale(1.05);
-    }
-    
-    /* Decorative Elements */
-    .section-divider {
-      width: 60px;
-      height: 2px;
-      background-color: var(--waslala-gold);
-      margin: 2rem auto;
-    }
+.accent-rose {
+    top: 10%;
+    left: 5%;
+    width: 300px;
+    filter: drop-shadow(10px 10px 20px rgba(0, 0, 0, 0.5));
+}
 
-    /* Floating elements for collage vibe */
-    .floating-text {
-      font-size: 8rem;
-      opacity: 0.05;
-      position: absolute;
-      font-weight: 900;
-      white-space: nowrap;
-      pointer-events: none;
-    }
-    body {
-      font-family: 'Montserrat', sans-serif;
-      background-color: #f8f8f8;
-      color: #1a1a1a;
-      overflow-x: hidden;
-    }
-    h1, h2, h3, .serif-font {
-      font-family: 'Playfair Display', serif;
-      letter-spacing: -0.02em;
-    }
-    .cursive-font {
-      font-family: 'Dancing Script', cursive;
-    }
-    .navbar-brand {
-      font-family: 'Playfair Display', serif;
-      font-weight: 900;
-      font-size: 2rem;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-    }
-    .nav-link {
-      text-transform: uppercase;
-      font-size: 0.85rem;
-      letter-spacing: 0.1em;
-      font-weight: 400;
-    }
-    .editorial-title {
-      font-size: 5rem;
-      font-weight: 900;
-      line-height: 0.9;
-      text-transform: uppercase;
-    }
+.hero-text-block {
+    bottom: 10%;
+    left: 10%;
+    max-width: 100%;
+    background: rgba(255, 255, 255, 0.9);
+    padding: 2rem;
+    border-left: 8px solid var(--waslala-red);
+}
+
+/* Buttons */
+.btn-waslala {
+    background-color: var(--waslala-red);
+    color: white;
+    border-radius: 0;
+    padding: 12px 30px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    transition: all 0.3s ease;
+    border: none;
+}
+
+.btn-waslala:hover {
+    background-color: #600000;
+    color: var(--waslala-gold);
+}
+
+/* Product Cards */
+.product-card {
+    border: none;
+    background: transparent;
+    margin-bottom: 2rem;
+}
+
+.product-image-wrapper {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 3/4;
+    background-color: #eee;
+}
+
+.product-image-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.8s ease;
+}
+
+.product-card:hover img {
+    transform: scale(1.05);
+}
+
+/* Decorative Elements */
+.section-divider {
+    width: 60px;
+    height: 2px;
+    background-color: var(--waslala-gold);
+    margin: 2rem auto;
+}
+
+/* Floating elements for collage vibe */
+.floating-text {
+    font-size: 8rem;
+    opacity: 0.05;
+    position: absolute;
+    font-weight: 900;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+body {
+    font-family: 'Montserrat', sans-serif;
+    background-color: #f8f8f8;
+    color: #1a1a1a;
+    overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+.serif-font {
+    font-family: 'Playfair Display', serif;
+    letter-spacing: -0.02em;
+}
+
+.cursive-font {
+    font-family: 'Dancing Script', cursive;
+}
+
+.navbar-brand {
+    font-family: 'Playfair Display', serif;
+    font-weight: 900;
+    font-size: 2rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+
+.nav-link {
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    font-weight: 400;
+}
+
+.editorial-title {
+    font-size: 5rem;
+    font-weight: 900;
+    line-height: 0.9;
+    text-transform: uppercase;
+}
 
 body {
     font-family: 'Plus Jakarta Sans', sans-serif;
@@ -313,94 +335,93 @@ header {
     color: var(--brand-red);
 }
 
-.hero-section{
-    min-height:100vh;
-    background:black;
+.hero-section {
+    min-height: 100vh;
+    background: black;
 }
 
 /* IMAGEN */
-.hero-bg{
-    position:absolute;
-    inset:0;
-    width:100%;
-    height:100%;
-    object-fit:cover;
-    object-position:center;
+.hero-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
 }
 
 /* OVERLAY */
-.hero-overlay{
-    position:absolute;
-    inset:0;
-    background:linear-gradient(
-        90deg,
-        rgba(0,0,0,.55) 0%,
-        rgba(0,0,0,.55) 40%,
-        rgba(0,0,0,.55) 100%
-    );
+.hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg,
+            rgba(0, 0, 0, .55) 0%,
+            rgba(0, 0, 0, .55) 40%,
+            rgba(0, 0, 0, .55) 100%);
 }
 
 /* CONTENIDO */
-.hero-content{
+.hero-content {
     // text-shadow: 
     // -1px -1px 0 #fff,  
     //  1px -1px 0 #fff,
     // -1px  1px 0 #fff,
     //  1px  1px 0 #fff;
-    color:#fff;
-    max-width:550px;
+    color: #fff;
+    max-width: 550px;
 }
 
 /* TITULO */
-.hero-title{
-    font-size:clamp(4rem, 8vw, 7rem);
-    font-weight:800;
-    line-height:.9;
-    margin-bottom:2rem;
-    letter-spacing:-3px;
+.hero-title {
+    font-size: clamp(4rem, 8vw, 7rem);
+    font-weight: 800;
+    line-height: .9;
+    margin-bottom: 2rem;
+    letter-spacing: -3px;
 }
 
 /* SUB */
-.hero-subtitle{
-    letter-spacing:4px;
-    font-size:.8rem;
-    margin-bottom:1rem;
+.hero-subtitle {
+    letter-spacing: 4px;
+    font-size: .8rem;
+    margin-bottom: 1rem;
 }
 
 /* TEXTO */
-.hero-text{
-    font-size:1.4rem;
-    font-style:italic;
-    margin-bottom:2rem;
+.hero-text {
+    font-size: 1.4rem;
+    font-style: italic;
+    margin-bottom: 2rem;
 }
 
 /* BOTON */
-.hero-btn{
-    border-radius:0;
-    padding:1rem 2.5rem;
-    font-weight:600;
-    letter-spacing:2px;
+.hero-btn {
+    border-radius: 0;
+    padding: 1rem 2.5rem;
+    font-weight: 600;
+    letter-spacing: 2px;
 }
-.hero-btn:hover{
+
+.hero-btn:hover {
     background-color: #000;
     color: var(--brand-red);
     border-color: #000;
 }
 
 /* MOBILE */
-@media(max-width:768px){
+@media(max-width:768px) {
 
-    .hero-section{
-        min-height:85vh;
+    .hero-section {
+        min-height: 85vh;
     }
 
-    .hero-content{
-        text-align:center;
-        margin:auto;
+    .hero-content {
+        text-align: center;
+        margin: auto;
     }
 
-    .hero-overlay{
-        background:rgba(0,0,0,.45);
+    .hero-overlay {
+        background: rgba(0, 0, 0, .45);
     }
 
 }
@@ -495,20 +516,21 @@ footer {
     }
 }
 
-.container-sm, .container-xxl{
+.container-sm,
+.container-xxl {
     max-width: 100%;
 }
 
 
-.catalogo-grid{
+.catalogo-grid {
     display: grid;
-    grid-template-columns: repeat(3,1fr);
+    grid-template-columns: repeat(3, 1fr);
     width: auto;
 }
 
 // login
 
-div .form-login{
+div .form-login {
     display: flex;
     flex-direction: column;
     height: 50%;
@@ -516,96 +538,107 @@ div .form-login{
 }
 
 // ubicacion de los productos, estructura de catalogo y productos
-.centrar-productos{
+.centrar-productos {
     display: flex !important;
     justify-content: center;
     margin: auto;
 }
 
-.contenedor-productos{
+.contenedor-productos {
     margin: 0;
     padding: 0;
 }
-.grid-productos{
+
+.grid-productos {
     display: grid;
-    grid-template-columns: repeat(4,1fr);
-    justify-content: center;
+    grid-template-columns: repeat(4, 1fr);
+    margin: auto;
+    column-gap: 2rem;
 }
 
-.grid-productos .card{
+.grid-productos .card {
     margin: auto;
     margin-top: 20px;
 }
 
-.producto-detalles{
+.producto-detalles {
     margin-top: 20px;
 }
 
-.card-img-top{
+.card-img-top {
     height: 50vh;
     width: 100%;
     padding: 10px;
     border-radius: 0px;
 }
-.card{
+
+.card {
     border-radius: 0px;
 }
 
-.card-body-data{
+.card-body-data {
     display: flex;
     justify-content: space-between;
 
 }
-.card-body{
+
+.card-body {
     width: 100%;
 }
 
 
-.card-btn{
+.card-btn {
     align-items: center;
     background-color: #fff;
     border-color: #000;
     color: #000;
-    width:100%
+    width: 100%
 }
-.card-btn:hover{
+
+.card-btn:hover {
     transition: 0.2s;
-    border-color: #000 ;
-    background-color:  #000;
+    border-color: #000;
+    background-color: #000;
     color: var(--brand-red);
 }
 
-.detalle{
+.detalle {
     text-decoration: none;
     font-size: large;
 }
-.material-symbols-outlined .detalle{
+
+.material-symbols-outlined .detalle {
     font-size: 15px;
     font-family: "Plus Jakarta Sans", sans-serif;
-    
+
 }
-.card-btn{
+
+.card-btn {
     width: 100%;
     border-radius: 0%;
 }
+
 @media (max-width:768px) {
-    .grid-productos{
+    .grid-productos {
         grid-template-columns: repeat(2, 1fr);
     }
-    
+
 }
+
 @media (max-width:500px) {
-    .grid-productos{
+    .grid-productos {
         grid-template-columns: repeat(1, 1fr);
     }
-    
+
 }
+
 // carrusel
 /* Contenedor principal del carrusel */
 /* Contenedor principal */
 #carouselExample {
     width: 100%;
-    max-width: 480px; /* Ajustalo al ancho de tu diseño editorial */
+    max-width: 480px;
+    /* Ajustalo al ancho de tu diseño editorial */
     margin: 0 auto;
     position: relative;
 }
@@ -614,7 +647,8 @@ div .form-login{
 .carousel-inner {
     position: relative;
     width: 100%;
-    height: 600px; /* IMPORTANTE: Poné la altura exacta que quieras que tenga el collage */
+    height: 600px;
+    /* IMPORTANTE: Poné la altura exacta que quieras que tenga el collage */
     overflow: hidden;
     background-color: #fff;
 }
@@ -623,13 +657,14 @@ div .form-login{
     height: 100%;
     width: 100%;
     /* Esto asegura que las imágenes se superpongan en el mismo lugar */
-    transition: transform 0.6s ease-in-out; 
+    transition: transform 0.6s ease-in-out;
 }
 
 .gallery-img {
     width: 100%;
     height: 100%;
-    object-fit: contain; /* O 'cover' si querés que llene todo el cuadro como en tu diseño editorial */
+    object-fit: contain;
+    /* O 'cover' si querés que llene todo el cuadro como en tu diseño editorial */
     display: block;
 }
 
@@ -640,153 +675,231 @@ div .form-login{
 }
 
 .carousel-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
 .carousel-container h2 {
-  text-align: center;
-  margin-bottom: 20px;
-  color: #333;
+    text-align: center;
+    margin-bottom: 20px;
+    color: #333;
 }
 
 /* El carrusel (Contenedor de las tarjetas) */
 .carousel {
-  display: flex;
-  gap: 20px;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  padding-bottom: 15px;
-  
-  /* Truco para un deslizamiento suave y tipo "imán" */
-  scroll-snap-type: x mandatory;
-  
-  /* Ocultar barra de scroll en navegadores modernos si se desea */
-  scrollbar-width: none; /* Firefox */
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    padding-bottom: 15px;
+
+    /* Truco para un deslizamiento suave y tipo "imán" */
+    scroll-snap-type: x mandatory;
+
+    /* Ocultar barra de scroll en navegadores modernos si se desea */
+    scrollbar-width: none;
+    /* Firefox */
 }
 
 .carousel::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
+    display: none;
+    /* Chrome, Safari, Opera */
 }
 
 /* Las Tarjetas de Producto */
 .card {
-  flex: 0 0 calc(33.333% - 14px); /* Muestra 3 productos por pantalla en escritorio */
-  min-width: 250px; /* Evita que se encojan demasiado */
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-  text-decoration: none;
-  color: #333;
-  overflow: hidden;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-  
-  /* Alineación del "imán" del scroll */
-  scroll-snap-align: start;
+    flex: 0 0 calc(33.333% - 14px);
+    /* Muestra 3 productos por pantalla en escritorio */
+    min-width: 250px;
+    /* Evita que se encojan demasiado */
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    text-decoration: none;
+    color: #333;
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+
+    /* Alineación del "imán" del scroll */
+    scroll-snap-align: start;
 }
 
 .card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
 }
 
 .card img {
-  width: 100%;
-  height: 400px;
-  object-fit: cover; /* Mantiene la proporción de la foto de calzado */
-  display: block;
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+    /* Mantiene la proporción de la foto de calzado */
+    display: block;
 }
 
 .card h3 {
-  margin: 15px 15px 5px 15px;
-  font-size: 1.2rem;
+    margin: 15px 15px 5px 15px;
+    font-size: 1.2rem;
 }
 
 .card p {
-  margin: 0 15px 15px 15px;
-  color: #666;
-  font-size: 0.9rem;
+    margin: 0 15px 15px 15px;
+    color: #666;
+    font-size: 0.9rem;
 }
 
 /* Responsivo para Tablets y Móviles */
 @media (max-width: 900px) {
-  .card {
-    flex: 0 0 calc(50% - 10px); /* 2 productos por pantalla */
-    
-  }
+    .card {
+        flex: 0 0 calc(50% - 10px);
+        /* 2 productos por pantalla */
+
+    }
 }
 
 @media (max-width: 600px) {
-  .card {
-    flex: 0 0 85%; /* 1 producto casi completo, dejando ver un trozo del siguiente */
-  }
+    .card {
+        flex: 0 0 85%;
+        /* 1 producto casi completo, dejando ver un trozo del siguiente */
+    }
 }
+
 .carousel-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-  position: relative; /* Clave para las flechas */
-  font-family: 'Segoe UI', sans-serif;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+    position: relative;
+    /* Clave para las flechas */
+    font-family: 'Segoe UI', sans-serif;
 }
 
 /* Estilo base para ambos botones */
 .nav-btn {
-  position: absolute;
-  top: 55%; /* Centrado vertical aproximado respecto a las tarjetas */
-  transform: translateY(-50%);
-  background-color: rgba(255, 255, 255, 0.9);
-  color: #333;
-  border: none;
-  width: 45px;
-  height: 45px;
-  border-radius: 50%;
-  font-size: 1.2rem;
-  cursor: pointer;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-  transition: background-color 0.3s, transform 0.2s;
+    position: absolute;
+    top: 55%;
+    /* Centrado vertical aproximado respecto a las tarjetas */
+    transform: translateY(-50%);
+    background-color: rgba(255, 255, 255, 0.9);
+    color: #333;
+    border: none;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    cursor: pointer;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    transition: background-color 0.3s, transform 0.2s;
 }
 
 .nav-btn:hover {
-  background-color: #333;
-  color: #fff;
+    background-color: #333;
+    color: #fff;
 }
 
 .nav-btn:active {
-  transform: translateY(-50%) scale(0.95);
+    transform: translateY(-50%) scale(0.95);
 }
 
 /* Posición específica de cada botón */
 .prev-btn {
-  left: 5px;
+    left: 5px;
 }
 
 .next-btn {
-  right: 5px;
+    right: 5px;
 }
 
 /* En pantallas táctiles pequeñas podemos ocultar los botones si queremos, 
    ya que el usuario desliza naturalmente con el dedo */
 @media (max-width: 600px) {
-  .nav-btn {
-    display: none; 
-  }
+    .nav-btn {
+        display: none;
+    }
 }
-.card-a{
+
+.card-a {
     text-decoration: none;
     color: #000;
 }
-.card-a:hover{
+
+.card-a:hover {
     color: #b4271d;
     transition: 1s;
 }
-.list-group-item{
+
+.list-group-item {
     display: grid;
-    grid-template-columns: repeat(4,auto);
+    grid-template-columns: repeat(4, auto);
     row-gap: 0.5rem;
+}
+
+
+
+/* Estilos del Menú Lateral */
+.sidebar {
+    background-color: var(--sidebar-bg);
+    min-height: 100vh;
+    color: var(--sidebar-text);
+}
+
+.sidebar .nav-link {
+    color: var(--sidebar-text);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95rem;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #fff;
+}
+
+.sidebar-header {
+    padding: 20px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #fff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.seccion-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    padding: 15px 20px 5px 20px;
+    color: #6c757d;
+    font-weight: bold;
+}
+
+/* Filas de Productos de Stock */
+.producto-row {
+    background: white;
+    border-radius: 8px;
+    border: 1px solid #e3e6f0;
+    padding: 15px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+}
+
+.talle-box {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 8px;
+    min-width: 90px;
+    text-align: center;
+}
+
+.btn-qty {
+    padding: 1px 8px;
+    font-weight: bold;
+    font-size: 0.9rem;
 }

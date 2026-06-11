@@ -1,0 +1,150 @@
+{% extends 'polls/base.html' %}
+{% block title %}Crear Producto{% endblock %}
+
+{% block content %}
+
+<body>
+
+    <div class="container-fluid">
+        <div class="row">
+
+            <div class="col-md-3 col-lg-2 px-0 sidebar d-none d-md-block">
+                <div class="sidebar-header"><i class="bi bi-bag-heart-fill text-danger me-1"></i> Dashboard</div>
+
+                <div class="seccion-label">Herramientas</div>
+                <nav class="nav flex-column">
+                    <a class="nav-link" href="/sistema/inventario/"><i class="bi bi-box-seam"></i> Control de Stock</a>
+                    <a class="nav-link" href="/sistema/inventario/nuevo/"><i class="bi bi-plus-circle"></i> Cargar
+                        Nuevo</a>
+
+                    <a class="nav-link" href="/sistema/pedidos/"><i class="bi bi-receipt"></i> Pedidos / Ventas</a>
+
+                    <a class="nav-link" href="/sistema/categorias/"><i class="bi bi-tags"></i> Categorías</a>
+
+                    <a class="nav-link" href="/admin/"><i class="bi bi-sliders"></i> Configuración Django</a>
+                </nav>
+            </div>
+
+            <div class="col-md-9 col-lg-10 px-4 py-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="fw-bold text-dark mb-0">Carga Unificada de Producto</h4>
+                    <a href="/sistema/inventario/" class="btn btn-outline-secondary btn-sm"><i
+                            class="bi bi-arrow-left"></i> Volver</a>
+                </div>
+
+                <form method="POST" enctype="multipart/form-data" class="form-card">
+                    {% csrf_token %}
+
+                    <h5 class="text-secondary border-bottom pb-2 mb-3">1. Datos Generales</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">Nombre del Producto / Artículo</label>
+                            <input type="text" name="nombre" class="form-control" placeholder="Ej: BOTA MADRID 3355"
+                                required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">Categoría</label>
+                            <select name="categoria" class="form-select" required>
+                                <option value="">Seleccionar...</option>
+                                {% for cat in categorias %}
+                                <option value="{{ cat.id }}">{{ cat.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">Precio ($)</label>
+                            <input type="number" name="precio" class="form-control" placeholder="0.00" step="0.01"
+                                required>
+                        </div>
+
+                        <div class="col-12 mt-3">
+                            <label class="form-label fw-bold small">Descripción del Producto</label>
+                            <textarea name="descripcion" class="form-control" rows="3"
+                                placeholder="Detalla los materiales, especificaciones o cuidados del artículo..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                        <h5 class="text-secondary mb-0">2. Colores, Curvas e Imágenes</h5>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="agregarColor()"><i
+                                class="bi bi-plus-lg"></i> Añadir Otro Color</button>
+                    </div>
+
+                    <div id="contenedor-variantes">
+                        <div class="variante-box">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold text-primary">Color</label>
+                                    <input type="text" name="colores[]" class="form-control form-control-sm"
+                                        placeholder="Ej: NEGRO" required>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-bold">Curva de Talles (separados por coma)</label>
+                                    <input type="text" name="talles[]" class="form-control form-control-sm"
+                                        placeholder="Ej: 35,36,37,38" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold">Stock por cada talle (en el mismo
+                                        orden)</label>
+                                    <input type="text" name="stocks[]" class="form-control form-control-sm"
+                                        placeholder="Ej: 4,8,12,6" required>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12">
+                                    <label class="form-label small fw-bold text-success"><i class="bi bi-images"></i>
+                                        Seleccionar Fotos para este color (Puedes elegir varias juntas)</label>
+                                    <input type="file" name="imagenes_0[]" class="form-control form-control-sm"
+                                        accept="image/*" multiple>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 py-2 fw-bold mt-3"><i
+                            class="bi bi-check-circle-fill me-1"></i> Guardar Producto Completo</button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Llevamos un contador de cuántos colores va agregando el usuario
+        let colorIndex = 1;
+
+        function agregarColor() {
+            const contenedor = document.getElementById('contenedor-variantes');
+            const nuevoBloque = document.createElement('div');
+            nuevoBloque.className = 'variante-box';
+            nuevoBloque.innerHTML = `
+                <button type="button" class="btn-close position-absolute top-0 end-0 m-2" onclick="this.parentElement.remove()" style="font-size: 0.8rem;"></button>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-primary">Color</label>
+                        <input type="text" name="colores[]" class="form-control form-control-sm" placeholder="Ej: CHOCO" required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold">Curva de Talles (separados por coma)</label>
+                        <input type="text" name="talles[]" class="form-control form-control-sm" placeholder="Ej: 36,37,38" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Stock por cada talle (en el mismo orden)</label>
+                        <input type="text" name="stocks[]" class="form-control form-control-sm" placeholder="Ej: 5,10,3" required>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-12">
+                        <label class="form-label small fw-bold text-success"><i class="bi bi-images"></i> Seleccionar Fotos para este color (Puedes elegir varias juntas)</label>
+                        <input type="file" name="imagenes_${colorIndex}[]" class="form-control form-control-sm" accept="image/*" multiple>
+                    </div>
+                </div>
+            `;
+            contenedor.appendChild(nuevoBloque);
+            colorIndex++; // Incrementamos para el próximo color que se añada
+        }
+    </script>
+</body>
+
+</html>
+{% endblock %}

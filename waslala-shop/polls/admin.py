@@ -15,7 +15,7 @@ class CategoriaAdmin(admin.ModelAdmin):
 # ==========================================
 class ImagenProductoInline(admin.TabularInline):
     model = ImagenProducto
-    extra = 3
+    extra = 1
     fields = ['imagen', 'orden']
 
 class VariacionInline(admin.TabularInline):

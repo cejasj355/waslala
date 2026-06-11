@@ -4,9 +4,14 @@ from .carrito import Carrito
 from django.http import JsonResponse
 import mercadopago
 from django.conf import settings
+import slugify, random
+from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 import json
+from django.utils.text import slugify as django_slugify
+from django.db import transaction
 from .utils import enviar_notificaciones_pedido
+from decimal import InvalidOperation, Decimal
 # Create your views here.
 
 from django.http import HttpResponse
@@ -378,3 +383,146 @@ def actualizar_carrito_ajax(request, variacion_id):
         })
         
     return JsonResponse({'error': 'Solicitud no válida.'}, status=400)
+
+@login_required
+def panel_inventario(request):
+    # Traemos los productos, sus colores y sus talles optimizados de una sola vez
+    productos_color = ProductoColor.objects.select_related('producto', 'producto__categoria').prefetch_related('variaciones').all()
+    return render(request, 'polls/inventario_sistema.html', {'productos_color': productos_color})
+
+@login_required
+def cambiar_stock_ajax(request, variacion_id):
+    """ Modifica el stock sumando o restando desde los botones + y - """
+    if request.method == 'POST':
+        variacion = get_object_or_404(VariacionProducto, id=variacion_id)
+        nuevo_stock = request.POST.get('stock')
+        if nuevo_stock is not None:
+            variacion.stock = int(nuevo_stock)
+            variacion.save()
+            return JsonResponse({'status': 'success', 'nuevo_stock': variacion.stock})
+    return JsonResponse({'status': 'error'}, status=400)
+
+def crear_producto_unificado(request):
+    categorias = Categoria.objects.all()
+
+    if request.method == 'POST':
+        nombre = request.POST.get('nombre')
+        categoria_id = request.POST.get('categoria')
+        precio_raw = request.POST.get('precio', '').strip()
+        descripcion = request.POST.get('descripcion', '')
+        
+        colores = request.POST.getlist('colores[]')
+        talles = request.POST.getlist('talles[]')
+        stocks = request.POST.getlist('stocks[]')
+
+        # 1. --- VALIDACIÓN DEL PRECIO ---
+        try:
+            precio_raw = precio_raw.replace(',', '.')
+            precio = Decimal(precio_raw) if precio_raw else Decimal('0')
+        except InvalidOperation:
+            precio = Decimal('0') 
+
+        # 2. --- CREACIÓN AUTOMÁTICA DEL SLUG (SEGURO) 🚀 ---
+        slug_generado = django_slugify(nombre)
+        
+        # Seguro anti-duplicados por si se repite el nombre del producto
+        if Producto.objects.filter(slug=slug_generado).exists():
+            slug_generado = f"{slug_generado}-{random.randint(100, 999)}"
+
+        try:
+            with transaction.atomic():
+                # 3. Creamos el Producto Padre
+                categoria = Categoria.objects.get(id=categoria_id) if categoria_id else None
+                producto = Producto.objects.create(
+                    nombre=nombre,
+                    slug=slug_generado,
+                    categoria=categoria,
+                    precio=precio,
+                    descripcion=descripcion
+                )
+
+                # 4. Iteramos cada color enviado desde el formulario unificado
+                for i in range(len(colores)):
+                    nombre_color = colores[i].strip().upper()
+                    if not nombre_color:
+                        continue
+
+                    # Capturamos los archivos de imagen subidos para este bloque de color
+                    archivos_imagenes = request.FILES.getlist(f'imagenes_{i}[]')
+                    
+                    # Determinamos la imagen principal (obligatoria en tu modelo ProductoColor)
+                    foto_principal = None
+                    if archivos_imagenes:
+                        # Sacamos la primera imagen de la lista para usarla como portada
+                        foto_principal = archivos_imagenes.pop(0) 
+                        
+                    prod_color = ProductoColor.objects.create(
+                        producto=producto,
+                        color=nombre_color,
+                        imagen_principal=foto_principal  # <-- Asignada de forma segura
+                    )
+
+                    # --- PROCESAR LAS IMÁGENES ADICIONALES RESTANTES ---
+                    for orden_index, archivo in enumerate(archivos_imagenes):
+                        ImagenProducto.objects.create(
+                            producto_color=prod_color,
+                            imagen=archivo,
+                            orden=orden_index + 1
+                        )
+
+                    # 5. Procesamos las curvas de talles y stock para este color
+                    lista_talles = talles[i].split(',')
+                    lista_stocks = stocks[i].split(',')
+
+                    for t, s in zip(lista_talles, lista_stocks):
+                        talle_limpio = t.strip()
+                        stock_limpio = s.strip()
+                        if talle_limpio:
+                            VariacionProducto.objects.create(
+                                producto_color=prod_color,
+                                talle=talle_limpio,
+                                stock=int(stock_limpio) if stock_limpio else 0
+                            )
+                
+                return redirect('panel_inventario')
+                
+        except Exception as e:
+            print(f"Error crítico al guardar en la Base de Datos: {e}")
+
+    return render(request, 'polls/crear_producto.html', {'categorias': categorias})
+
+@login_required
+def panel_pedidos(request):
+    """ Muestra el listado de todas las compras ordenadas por las más recientes """
+    # Usamos prefetch_related si es necesario, optimizando la consulta
+    pedidos = Pedido.objects.all().order_by('-fecha_creacion')
+    return render(request, 'polls/pedidos.html', {'pedidos': pedidos})
+
+@login_required
+def panel_categorias(request):
+    """ Muestra la pantalla de gestión de categorías (Formulario + Tabla) """
+    categorias = Categoria.objects.all().order_by('nombre')
+    return render(request, 'polls/categorias.html', {'categorias': categorias})
+
+@login_required
+def guardar_categoria(request):
+    """ Procesa el formulario para crear una nueva categoría """
+    if request.method == 'POST':
+        nombre_cat = request.POST.get('nombre', '').strip()
+        if nombre_cat:
+            # Creamos el slug automáticamente a partir del nombre
+            slug_cat = django_slugify(nombre_cat)
+            
+            # Control anti-duplicados por seguridad
+            if not Categoria.objects.filter(slug=slug_cat).exists():
+                Categoria.objects.create(nombre=nombre_cat, slug=slug_cat)
+                
+    return redirect('panel_categorias')
+
+@login_required
+def eliminar_categoria(request, categoria_id):
+    """ Elimina una categoría seleccionada """
+    if request.method == 'POST':
+        categoria = get_object_or_404(Categoria, id=categoria_id)
+        categoria.delete()
+    return redirect('panel_categorias')

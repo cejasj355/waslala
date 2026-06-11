@@ -1,0 +1,82 @@
+{% extends 'polls/base.html' %}
+{% block title %}Administrar Categorías{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        
+        <div class="col-md-3 col-lg-2 px-0 sidebar d-none d-md-block">
+            <div class="sidebar-header"><i class="bi bi-bag-heart-fill text-danger me-1"></i> Dashboard</div>
+            <div class="seccion-label">Herramientas</div>
+            <nav class="nav flex-column">
+                <a class="nav-link" href="/sistema/inventario/"><i class="bi bi-box-seam"></i> Control de Stock</a>
+                <a class="nav-link" href="/sistema/inventario/nuevo/"><i class="bi bi-plus-circle"></i> Cargar Nuevo</a>
+                <a class="nav-link" href="/sistema/pedidos/"><i class="bi bi-receipt"></i> Pedidos / Ventas</a>
+                <a class="nav-link active" href="#"><i class="bi bi-tags"></i> Categorías</a>
+                <a class="nav-link" href="/admin/"><i class="bi bi-sliders"></i> Configuración Django</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10 px-4 py-4">
+            <h4 class="fw-bold text-dark mb-4">Administración de Categorías</h4>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
+                        <h5 class="fw-bold text-secondary mb-3" style="font-size: 1rem;"><i class="bi bi-plus-circle-fill text-primary me-1"></i> Nueva Categoría</h5>
+                        <form method="POST" action="/sistema/categorias/guardar/">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-muted">Nombre de la Categoría</label>
+                                <input type="text" name="nombre" class="form-control" placeholder="Ej: Invierno / Accesorios" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm w-100 py-2 fw-bold">
+                                <i class="bi bi-check-lg"></i> Crear Categoría
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm rounded-3">
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                                    <thead class="table-light text-secondary">
+                                        <tr>
+                                            <th class="ps-3">Nombre</th>
+                                            <th>Slug (Ruta Web)</th>
+                                            <th class="text-end pe-3">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for cat in categorias %}
+                                        <tr>
+                                            <td class="ps-3 fw-bold text-dark">{{ cat.nombre }}</td>
+                                            <td class="text-muted"><code>/{{ cat.slug }}/</code></td>
+                                            <td class="text-end pe-3">
+                                                <form method="POST" action="/sistema/categorias/eliminar/{{ cat.id }}/" style="display:inline;" onsubmit="return confirm('¿Seguro deseas eliminar esta categoría?');">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-link link-danger p-0 border-0" title="Eliminar">
+                                                        <i class="bi bi-trash" style="font-size: 1.1rem;"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="3" class="text-center py-4 text-muted">
+                                                No hay categorías creadas todavía.
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div> </div>
+    </div>
+</div>
+{% endblock %}
