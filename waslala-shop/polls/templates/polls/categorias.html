@@ -56,10 +56,12 @@
                                             <td class="text-muted"><code>/{{ cat.slug }}/</code></td>
                                             <td class="text-end pe-3">
                                                 <form method="POST" action="/sistema/categorias/eliminar/{{ cat.id }}/" style="display:inline;" onsubmit="return confirm('¿Seguro deseas eliminar esta categoría?');">
-                                                    {% csrf_token %}
-                                                    <button type="submit" class="btn btn-link link-danger p-0 border-0" title="Eliminar">
-                                                        <i class="bi bi-trash" style="font-size: 1.1rem;"></i>
-                                                    </button>
+                                                {% csrf_token %}
+                                                    <div class="btn-config">
+                                                        <button type="button" class="btn btn-primary btn-sm">Editar</button>
+                                                        <button type="button" class="btn btn-secondary btn-sm">Eliminar</button>
+                                                    </div>
+                                                    
                                                 </form>
                                             </td>
                                         </tr>

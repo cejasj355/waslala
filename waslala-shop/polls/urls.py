@@ -19,13 +19,14 @@ urlpatterns = [
     path('sistema/inventario/', views.panel_inventario, name='panel_inventario'),
     path('sistema/inventario/update/<int:variacion_id>/', views.cambiar_stock_ajax, name='cambiar_stock_ajax'),
     path('sistema/inventario/nuevo/', views.crear_producto_unificado, name='crear_producto_unificado'),
-    # 🛍️ NUEVAS RUTAS PARA PEDIDOS
+    # RUTAS PARA PEDIDOS
     path('sistema/pedidos/', views.panel_pedidos, name='panel_pedidos'),
     
-    # 🏷️ NUEVAS RUTAS PARA CATEGORÍAS
+    # RUTAS PARA CATEGORÍAS
     path('sistema/categorias/', views.panel_categorias, name='panel_categorias'),
     path('sistema/categorias/guardar/', views.guardar_categoria, name='guardar_categoria'),
-    path('sistema/categorias/eliminar/<int:categoria_id>/', views.eliminar_categoria, name='eliminar_categoria')
+    path('sistema/categorias/eliminar/<int:categoria_id>/', views.eliminar_categoria, name='eliminar_categoria'),
+    path('sistema/inventario/eliminar_producto/<int:producto_id>', views.eliminar_producto, name='eliminar_producto')
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -903,3 +903,11 @@ div .form-login {
     font-weight: bold;
     font-size: 0.9rem;
 }
+
+.btn-config{
+    margin-top: 10px;
+}
+.btn-config .btn-secondary{
+    background-color: red;
+    border-color: #000;
+}

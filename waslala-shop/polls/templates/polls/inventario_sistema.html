@@ -1,53 +1,64 @@
 {% extends "polls/base.html" %}
 {% block title %} Dashboard {% endblock %}
 {% block content %}
+
 <body>
 
     <div class="container-fluid">
         <div class="row">
-            
+
             <div class="col-md-3 col-lg-2 px-0 sidebar d-none d-md-block">
                 <div class="sidebar-header"><i class="bi bi-bag-heart-fill text-danger me-1"></i> Dashboard</div>
-                
+
                 <div class="seccion-label">Herramientas</div>
                 <nav class="nav flex-column">
                     <a class="nav-link" href="/sistema/inventario/"><i class="bi bi-box-seam"></i> Control de Stock</a>
-                    <a class="nav-link" href="/sistema/inventario/nuevo/"><i class="bi bi-plus-circle"></i> Cargar Nuevo</a>
-                    
+                    <a class="nav-link" href="/sistema/inventario/nuevo/"><i class="bi bi-plus-circle"></i> Cargar
+                        Nuevo</a>
+
                     <a class="nav-link" href="/sistema/pedidos/"><i class="bi bi-receipt"></i> Pedidos / Ventas</a>
-                    
+
                     <a class="nav-link" href="/sistema/categorias/"><i class="bi bi-tags"></i> Categorías</a>
-                    
+
                     <a class="nav-link" href="/admin/"><i class="bi bi-sliders"></i> Configuración Django</a>
                 </nav>
             </div>
 
             <div class="col-md-9 col-lg-10 px-4 py-4">
-                
-                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3 bg-white p-3 rounded shadow-sm">
+
+                <div
+                    class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3 bg-white p-3 rounded shadow-sm">
                     <h4 class="fw-bold text-dark mb-0">Gestión de Stock</h4>
-                    
+
                 </div>
 
                 <div id="contenedor-tabla">
                     {% for pc in productos_color %}
-                    <div class="producto-row d-flex flex-column flex-md-row justify-content-between align-items-md-center item-filtrar" data-buscar="{{ pc.producto.nombre }} {{ pc.color }}">
-                        
+                    <div class="producto-row d-flex flex-column flex-md-row justify-content-between align-items-md-center item-filtrar"
+                        data-buscar="{{ pc.producto.nombre }} {{ pc.color }}">
+
                         <div class="mb-3 mb-md-0">
                             <h5 class="fw-bold mb-1 text-dark" style="font-size: 1.15rem;">{{ pc.producto.nombre }}</h5>
                             <span class="badge bg-secondary me-2">{{ pc.producto.categoria|default:"Calzado" }}</span>
-                            <span class="text-muted small">Color: <strong class="text-dark">{{ pc.color }}</strong></span>
+                            <span class="text-muted small">Color: <strong class="text-dark">{{ pc.color}}</strong></span>
+                            <div class="btn-config">
+                                <button type="button" class="btn btn-primary btn-sm">Editar</button>
+                                
+                                <a href="{% url 'eliminar_producto' pc.id %}" type="button" class="btn btn-secondary btn-sm">Eliminar</a>
+                            </div>
                         </div>
 
                         <div class="d-flex flex-wrap gap-2">
                             {% for v in pc.variaciones.all %}
                             <div class="talle-box d-flex flex-column align-items-center">
                                 <span class="text-muted small fw-bold">Talle {{ v.talle }}</span>
-                                
+
                                 <div class="d-flex align-items-center mt-1 gap-2">
-                                    <button class="btn btn-sm btn-outline-danger btn-qty" onclick="modificarStock('{{ v.id }}', -1)">-</button>
+                                    <button class="btn btn-sm btn-outline-danger btn-qty"
+                                        onclick="modificarStock('{{ v.id }}', -1)">-</button>
                                     <span id="stock-id-{{ v.id }}" class="fw-bold text-dark fs-5">{{ v.stock }}</span>
-                                    <button class="btn btn-sm btn-outline-success btn-qty" onclick="modificarStock('{{ v.id }}', 1)">+</button>
+                                    <button class="btn btn-sm btn-outline-success btn-qty"
+                                        onclick="modificarStock('{{ v.id }}', 1)">+</button>
                                 </div>
                             </div>
                             {% empty %}
@@ -65,7 +76,7 @@
 
     <script>
         // Buscador reactivo en tiempo real
-        document.getElementById('buscador').addEventListener('input', function(e) {
+        document.getElementById('buscador').addEventListener('input', function (e) {
             let busqueda = e.target.value.toLowerCase();
             document.querySelectorAll('.item-filtrar').forEach(fila => {
                 let textoFila = fila.getAttribute('data-buscar').toLowerCase();
@@ -78,7 +89,7 @@
             let selectorStock = document.getElementById(`stock-id-${variacionId}`);
             let stockActual = parseInt(selectorStock.innerText);
             let nuevoStock = stockActual + cambio;
-            
+
             if (nuevoStock < 0) return; // Evita stock menor a cero
 
             let datos = new FormData();
@@ -89,17 +100,18 @@
                 method: 'POST',
                 body: datos
             })
-            .then(res => res.json())
-            .then(data => {
-                if (data.status === 'success') {
-                    selectorStock.innerText = data.nuevo_stock;
-                    // Destello verde de confirmación visual rápida
-                    selectorStock.style.color = '#2e7d32';
-                    setTimeout(() => selectorStock.style.color = 'inherit', 300);
-                }
-            });
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        selectorStock.innerText = data.nuevo_stock;
+                        // Destello verde de confirmación visual rápida
+                        selectorStock.style.color = '#2e7d32';
+                        setTimeout(() => selectorStock.style.color = 'inherit', 300);
+                    }
+                });
         }
     </script>
 </body>
+
 </html>
 {% endblock %}

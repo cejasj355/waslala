@@ -522,8 +522,16 @@ def guardar_categoria(request):
 
 @login_required
 def eliminar_categoria(request, categoria_id):
-    """ Elimina una categoría seleccionada """
     if request.method == 'POST':
         categoria = get_object_or_404(Categoria, id=categoria_id)
         categoria.delete()
     return redirect('panel_categorias')
+
+@login_required
+def eliminar_producto(request, producto_id):
+    print("cargo", producto_id)
+    if request.method == 'GET':
+        print('paso?')
+        producto = get_object_or_404(Producto, id=producto_id)
+        producto.delete()
+    return redirect('panel_inventario')

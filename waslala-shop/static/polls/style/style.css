@@ -873,4 +873,13 @@ div .form-login {
   padding: 1px 8px;
   font-weight: bold;
   font-size: 0.9rem;
+}
+
+.btn-config {
+  margin-top: 10px;
+}
+
+.btn-config .btn-secondary {
+  background-color: red;
+  border-color: #000;
 }/*# sourceMappingURL=style.css.map */
