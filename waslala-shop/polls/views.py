@@ -79,6 +79,13 @@ def catalogo(request):
     return render(request, 'polls/catalogo.html', context)
 
 # polls/views.py
+def pedido_failure(request):
+    """ Vista para cuando el pago de Mercado Pago falla o se cancela """
+    return render(request, 'polls/pedido_error.html')
+
+def pedido_pending(request):
+    """ Vista para cuando el pago de Mercado Pago queda en estado pendiente """
+    return render(request, 'polls/pedido_pendiente.html')
 
 def accesorios(request):
     """
@@ -206,7 +213,7 @@ def checkout(request):
 
         # === CASO B: MERCADO PAGO ===
         elif metodo_pago == 'mercadopago':
-            sdk = mercadopago.SDK("")
+            sdk = mercadopago.SDK(settings.MERCADO_PAGO_ACCESS_TOKEN)
 
             whatsapp_limpio = "".join(filter(str.isdigit, whatsapp))
             if not whatsapp_limpio:
@@ -232,13 +239,13 @@ def checkout(request):
                 # Vinculamos Mercado Pago con el ID de nuestra base de datos
                 "external_reference": str(nuevo_pedido.id),
                 # URL pública de tu servidor (en producción) donde llegará el aviso IPN
-                "notification_url": "https://waslalashoes.com.ar/webhook-mp/", 
+                "notification_url": "https://paocejas.pythonanywhere.com/webhook-mp/", 
                 "back_urls": {
-                    "success": "http://127.0.0.1:8000/",  
-                    "failure": "http://127.0.0.1:8000/",
-                    "pending": "http://127.0.0.1:8000/"
+                    "success": "https://paocejas.pythonanywhere.com/pedido-exito/", # Asumiendo que tu ruta de éxito se llama así o apunta a la confirmación
+                    "failure": "https://paocejas.pythonanywhere.com/pedido-cancelado/",
+                    "pending": "https://paocejas.pythonanywhere.com/pedido-pendiente/"
                 },
-                "auto_return": "approved"
+                #"auto_return": "approved"
             }
 
             preference_response = sdk.preference().create(preference_data)
@@ -261,7 +268,7 @@ def checkout(request):
 @csrf_exempt
 def webhook_mercadopago(request):
     if request.method == 'POST':
-        sdk = mercadopago.SDK("")
+        sdk = mercadopago.SDK(settings.MERCADO_PAGO_ACCESS_TOKEN)
         
         try:
             data = json.loads(request.body)
