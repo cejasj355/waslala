@@ -79,12 +79,46 @@ def catalogo(request):
     return render(request, 'polls/catalogo.html', context)
 
 # polls/views.py
+def pedido_exito(request):
+    """ 
+    Vista de retorno de Mercado Pago cuando el pago fue exitoso.
+    Mercado Pago nos devuelve variables por GET, entre ellas 'external_reference' si la configuraste,
+    o podemos pasarle el ID del pedido nosotros en las back_urls de la vista checkout.
+    """
+    # 1. Limpiamos el carrito de la sesión ya que la compra se completó
+    if 'carrito' in request.session:
+        del request.session['carrito']
+        request.session.modified = True
+
+    # 2. Intentamos recuperar el pedido para mostrárselo al cliente en la plantilla
+    # Como Mercado Pago te envía de vuelta, lo ideal es que en la vista checkout (en las back_urls) 
+    # le pases el ID del pedido como parámetro, por ejemplo: /pedido-exito/?pedido_id=123
+    pedido_id = request.GET.get('pedido_id')
+    pedido = None
+    
+    if pedido_id:
+        pedido = get_object_or_404(Pedido, id=pedido_id)
+        # Opcional: Podés actualizar el estado del pedido acá si no usás Webhook para el cambio inmediato
+        if pedido.estado == 'pendiente':
+            pedido.estado = 'pagado'
+            pedido.save()
+
+    return render(request, 'polls/pedido_exito.html', {'pedido': pedido})
+
+
 def pedido_failure(request):
-    """ Vista para cuando el pago de Mercado Pago falla o se cancela """
+    """ Vista de retorno cuando el pago falló o se canceló """
+    # En caso de falla NO borramos el carrito, así el cliente puede intentar pagar de nuevo
     return render(request, 'polls/pedido_error.html')
 
+
 def pedido_pending(request):
-    """ Vista para cuando el pago de Mercado Pago queda en estado pendiente """
+    """ Vista de retorno cuando el pago quedó pendiente (Rapipago/Pago Fácil) """
+    # Si quedó pendiente de acreditación, sí le limpiamos el carrito
+    if 'carrito' in request.session:
+        del request.session['carrito']
+        request.session.modified = True
+        
     return render(request, 'polls/pedido_pendiente.html')
 
 def accesorios(request):
@@ -229,27 +263,28 @@ def checkout(request):
                         "unit_price": int(total)
                     }
                 ],
-                "payer": {
-                    "name": nombre,
-                    "surname": apellido,
-                    "email": email,
-                    "phone": {"number": whatsapp_limpio},
-                    "address": {"street_name": direccion}
-                },
+                # "payer": {
+                #     "name": nombre,
+                #     "surname": apellido,
+                #     "email": email,
+                #     "phone": {"number": whatsapp_limpio},
+                #     "address": {"street_name": direccion}
+                # },
                 # Vinculamos Mercado Pago con el ID de nuestra base de datos
                 "external_reference": str(nuevo_pedido.id),
                 # URL pública de tu servidor (en producción) donde llegará el aviso IPN
                 "notification_url": "https://paocejas.pythonanywhere.com/webhook-mp/", 
                 "back_urls": {
-                    "success": "https://paocejas.pythonanywhere.com/pedido-exito/", # Asumiendo que tu ruta de éxito se llama así o apunta a la confirmación
+                    "success": "https://paocejas.pythonanywhere.com/pedido-exito/?pedido_id={pedido.id}", # Asumiendo que tu ruta de éxito se llama así o apunta a la confirmación
                     "failure": "https://paocejas.pythonanywhere.com/pedido-cancelado/",
-                    "pending": "https://paocejas.pythonanywhere.com/pedido-pendiente/"
+                    "pending": "https://paocejas.pythonanywhere.com/pedido-pendiente/?pedido_id={pedido.id}"
                 },
                 "auto_return": "approved"
             }
 
             preference_response = sdk.preference().create(preference_data)
             preference = preference_response.get("response")
+            print(preference_response)
 
             if preference is None:
                 return render(request, 'polls/checkout.html', {
