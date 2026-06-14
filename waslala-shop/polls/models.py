@@ -94,9 +94,14 @@ class Pedido(models.Model):
 
 class ItemPedido(models.Model):
     pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name='items')
-    variacion = models.ForeignKey(VariacionProducto, on_delete=models.PROTECT, related_name='items_vendidos')
+    variacion = models.ForeignKey(VariacionProducto, on_delete=models.SET_NULL, null=True, blank=True, related_name='items_vendidos')
     cantidad = models.PositiveIntegerField(default=1)
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=0)
 
     def __str__(self):
-        return f"{self.cantidad}x {self.variacion.producto_color.producto.nombre}"
+        # Validamos que la variación y toda su cadena existan antes de pedir el nombre
+        if self.variacion and self.variacion.producto_color and self.variacion.producto_color.producto:
+            return f"{self.cantidad}x {self.variacion.producto_color.producto.nombre}"
+        
+        # Texto alternativo por si el producto fue eliminado del sistema
+        return f"{self.cantidad}x [Producto Eliminado del Catálogo]"
