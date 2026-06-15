@@ -79,47 +79,54 @@ def catalogo(request):
     return render(request, 'polls/catalogo.html', context)
 
 # polls/views.py
-def pedido_exito(request):
-    """ 
-    Vista de retorno de Mercado Pago cuando el pago fue exitoso.
-    Mercado Pago nos devuelve variables por GET, entre ellas 'external_reference' si la configuraste,
-    o podemos pasarle el ID del pedido nosotros en las back_urls de la vista checkout.
+def pedido_exito_mp(request):
     """
-    # 1. Limpiamos el carrito de la sesión ya que la compra se completó
-    if 'carrito' in request.session:
-        del request.session['carrito']
-        request.session.modified = True
-
-    # 2. Intentamos recuperar el pedido para mostrárselo al cliente en la plantilla
-    # Como Mercado Pago te envía de vuelta, lo ideal es que en la vista checkout (en las back_urls) 
-    # le pases el ID del pedido como parámetro, por ejemplo: /pedido-exito/?pedido_id=123
+    Se ejecuta cuando Mercado Pago redirige con éxito al usuario.
+    """
+    carrito = Carrito(request)
+    carrito.limpiar()  # Vaciamos el carrito de la sesión ya que la compra se completó
+    
+    # Capturamos el id del pedido que mandamos en la back_url
     pedido_id = request.GET.get('pedido_id')
     pedido = None
     
     if pedido_id:
-        pedido = get_object_or_404(Pedido, id=pedido_id)
-        # Opcional: Podés actualizar el estado del pedido acá si no usás Webhook para el cambio inmediato
+        pedido = get_object_or_404(Pedido, id=int(pedido_id))
+        # Si vino aprobado y sigue 'pendiente' localmente, lo actualizamos
         if pedido.estado == 'pendiente':
             pedido.estado = 'pagado'
             pedido.save()
+            # Acá podés disparar las notificaciones si preferís hacerlo al confirmar el pago
+            try:
+                enviar_notificaciones_pedido(pedido)
+            except Exception as e:
+                print(f"Error al enviar notificaciones: {e}")
 
     return render(request, 'polls/pedido_exito.html', {'pedido': pedido})
 
 
-def pedido_failure(request):
-    """ Vista de retorno cuando el pago falló o se canceló """
-    # En caso de falla NO borramos el carrito, así el cliente puede intentar pagar de nuevo
+def pedido_error_mp(request):
+    """
+    Se ejecuta si el pago fue rechazado o cancelado.
+    """
+    # En este caso NO limpiamos el carrito, para que el usuario pueda
+    # volver a intentar el checkout con otra tarjeta sin perder lo que eligió.
     return render(request, 'polls/pedido_error.html')
 
 
-def pedido_pending(request):
-    """ Vista de retorno cuando el pago quedó pendiente (Rapipago/Pago Fácil) """
-    # Si quedó pendiente de acreditación, sí le limpiamos el carrito
-    if 'carrito' in request.session:
-        del request.session['carrito']
-        request.session.modified = True
+def pedido_pendiente_mp(request):
+    """
+    Se ejecuta si el pago quedó retenido o es un medio en efectivo diferido (Rapipago/Pago Fácil).
+    """
+    carrito = Carrito(request)
+    carrito.limpiar()  # Se limpia porque el pedido ya fue procesado por la pasarela
+    
+    pedido_id = request.GET.get('pedido_id')
+    pedido = None
+    if pedido_id:
+        pedido = get_object_or_404(Pedido, id=int(pedido_id))
         
-    return render(request, 'polls/pedido_pendiente.html')
+    return render(request, 'polls/pedido_pendiente.html', {'pedido': pedido})
 
 def accesorios(request):
     """
@@ -198,11 +205,16 @@ def carrito(request):
     })
 
 def checkout(request):
-    carrito_sesion = request.session.get('carrito', {})
-    if not carrito_sesion:
+    carrito = Carrito(request)
+    if not carrito.carrito or len(carrito.carrito) == 0:
         return redirect('carrito')
-        
-    total = sum(float(item['total']) for item in carrito_sesion.values())
+
+    # Calculamos totales y cantidades para el resumen lateral
+    subtotal = sum(Decimal(str(item['precio'])) * item['cantidad'] for item in carrito.carrito.values())
+    envio = Decimal('0')  # Cambiar si tenés costo de envío calculable
+    total_pedido = subtotal + envio
+
+    cantidad_total = sum(item['cantidad'] for item in carrito.carrito.values())
 
     if request.method == 'POST':
         nombre = request.POST.get('nombre', '').strip()
@@ -210,95 +222,104 @@ def checkout(request):
         email = request.POST.get('email', '').strip()
         whatsapp = request.POST.get('whatsapp', '').strip()
         direccion = request.POST.get('direccion', '').strip()
-        metodo_pago = request.POST.get('paymentMethod')
+        metodo_pago = request.POST.get('paymentMethod')  # 'mercadopago' o 'efectivo'
 
-        # 1. CREAMOS EL PEDIDO EN BASE DE DATOS (Estado Inicial: Pendiente)
-        nuevo_pedido = Pedido.objects.create(
-            nombre=nombre,
-            apellido=apellido,
-            email=email,
-            whatsapp=whatsapp,
-            direccion=direccion,
-            metodo_pago=metodo_pago,
-            total=total,
-            estado='pendiente'
-        )
+        if not all([nombre, apellido, email, whatsapp, direccion, metodo_pago]):
+            return render(request, 'polls/checkout.html', {
+                'carrito': carrito, 'total': total_pedido, 'cantidad_total': cantidad_total,
+                'error': 'Todos los campos son obligatorios.'
+            })
 
-        # 2. VOLCAMOS LOS ITEMS DEL CARRITO DE LA SESIÓN A LA BASE DE DATOS
-        for item_id, item_data in carrito_sesion.items():
-            variacion = get_object_or_404(VariacionProducto, id=int(item_id))
-            ItemPedido.objects.create(
-                pedido=nuevo_pedido,
-                variacion=variacion,
-                cantidad=item_data['cantidad'],
-                precio_unitario=float(item_data['precio'])
-            )
+        try:
+            with transaction.atomic():
+                # 1. Creamos el registro del Pedido en la Base de Datos
+                pedido = Pedido.objects.create(
+                    nombre=nombre,
+                    apellido=apellido,
+                    email=email,
+                    whatsapp=whatsapp,
+                    direccion=direccion,
+                    metodo_pago=metodo_pago,
+                    total=total_pedido,
+                    estado='pendiente'
+                )
 
-        # === CASO A: EFECTIVO / TRANSFERENCIA MANUAL ===
-        if metodo_pago == 'efectivo':
-            # Al ser manual, ya le notificamos directamente al admin la orden pendiente
-            enviar_notificaciones_pedido(nuevo_pedido)
-            
-            # Vaciamos el carrito de compras
-            request.session['carrito'] = {}
-            request.session.modified = True
-            
-            return render(request, 'polls/pedido_exito.html', {'alerta_pedido': True, 'pedido': nuevo_pedido})
+                # 2. Guardamos los ítems del carrito asociados a este pedido
+                for item_id, item in carrito.carrito.items():
+                    variacion = get_object_or_404(VariacionProducto, id=int(item_id))
+                    
+                    # Validación y descuento de stock físico
+                    if variacion.stock < item['cantidad']:
+                        raise ValueError(f"Stock insuficiente para {item['nombre']} (Talle: {variacion.talle.talle})")
+                    
+                    variacion.stock -= item['cantidad']
+                    variacion.save()
 
-        # === CASO B: MERCADO PAGO ===
-        elif metodo_pago == 'mercadopago':
-            sdk = mercadopago.SDK(settings.MERCADO_PAGO_ACCESS_TOKEN)
+                    ItemPedido.objects.create(
+                        pedido=pedido,
+                        variacion=variacion,
+                        cantidad=item['cantidad'],
+                        precio_unitario=Decimal(str(item['precio']))
+                    )
 
-            whatsapp_limpio = "".join(filter(str.isdigit, whatsapp))
-            if not whatsapp_limpio:
-                whatsapp_limpio = "11111111"
+            # --- FLUJOS DE PAGO SEGÚN LO SELECCIONADO ---
+            if metodo_pago == 'mercadopago':
+                # Inicializamos el SDK de Mercado Pago (Sintaxis correcta versión 2.1.0)
+                sdk = mercadopago.SDK(settings.MERCADO_PAGO_ACCESS_TOKEN)
 
-            # Configuramos la preferencia enviando nuestro ID como external_reference
-            preference_data = {
-                "items": [
-                    {
-                        "title": f"Pedido #{nuevo_pedido.id} en Waslala Shoes",
-                        "quantity": 1,
-                        "currency_id": "ARS",
-                        "unit_price": int(total)
-                    }
-                ],
-                # "payer": {
-                #     "name": nombre,
-                #     "surname": apellido,
-                #     "email": email,
-                #     "phone": {"number": whatsapp_limpio},
-                #     "address": {"street_name": direccion}
-                # },
-                # Vinculamos Mercado Pago con el ID de nuestra base de datos
-                "external_reference": str(nuevo_pedido.id),
-                # URL pública de tu servidor (en producción) donde llegará el aviso IPN
-                "notification_url": "https://paocejas.pythonanywhere.com/webhook-mp/", 
-                "back_urls": {
-                    "success": "https://paocejas.pythonanywhere.com/pedido-exito/?pedido_id={pedido.id}", # Asumiendo que tu ruta de éxito se llama así o apunta a la confirmación
-                    "failure": "https://paocejas.pythonanywhere.com/pedido-cancelado/",
-                    "pending": "https://paocejas.pythonanywhere.com/pedido-pendiente/?pedido_id={pedido.id}"
-                },
-                "auto_return": "approved"
-            }
+                # Preparamos los ítems para la preferencia
+                items_mp = []
+                for item_id, item in carrito.carrito.items():
+                    items_mp.append({
+                        "title": f"{item['nombre']} - Talle {item['talle']}",
+                        "quantity": int(item['cantidad']),
+                        "unit_price": float(item['precio']),
+                        "currency_id": "ARS"
+                    })
 
-            preference_response = sdk.preference().create(preference_data)
-            preference = preference_response.get("response")
-            print(preference_response)
+                # Configuramos los datos de la preferencia incorporando el ID del pedido en las back_urls
+                preference_data = {
+                    "items": items_mp,
+                    "back_urls": {
+                        "success": f"https://paocejas.pythonanywhere.com/pedido-exito/?pedido_id={pedido.id}",
+                        "failure": "https://paocejas.pythonanywhere.com/pedido-cancelado/",
+                        "pending": f"https://paocejas.pythonanywhere.com/pedido-pendiente/?pedido_id={pedido.id}"
+                    },
+                    "auto_return": "approved",  # Obliga a Mercado Pago a redirigir al éxito automáticamente
+                    "external_reference": str(pedido.id)
+                }
 
-            if preference is None:
-                return render(request, 'polls/checkout.html', {
-                    'carrito': carrito_sesion, 'total': total, 'error': 'Error al conectar con Mercado Pago.'
-                })
+                # Creamos la preferencia en la plataforma de Mercado Pago
+                preference_response = sdk.preference().create(preference_data)
+                
+                # Extraemos la URL de redirección
+                init_point = preference_response["response"]["init_point"]
 
-            init_point = preference.get("init_point") 
-            if init_point:
-                # Vaciamos el carrito antes de redirigir al portal de pagos
-                request.session['carrito'] = {}
-                request.session.modified = True
+                # ¡CORRECCIÓN CRÍTICA!: Redireccionamos al usuario directamente hacia Mercado Pago
                 return redirect(init_point)
-            
-    return render(request, 'polls/checkout.html', {'carrito': carrito_sesion, 'total': total})
+
+            else:
+                # Flujo tradicional de Efectivo / Transferencia bancaria
+                enviar_notificaciones_pedido(pedido)  # Tus alertas de Mail/WhatsApp
+                carrito.limpiar()  # Vaciamos el carrito de la sesión
+                return render(request, 'polls/pedido_exito.html', {'pedido': pedido})
+
+        except ValueError as e:
+            return render(request, 'polls/checkout.html', {
+                'carrito': carrito, 'total': total_pedido, 'cantidad_total': cantidad_total,
+                'error': str(e)
+            })
+        except Exception as e:
+            return render(request, 'polls/checkout.html', {
+                'carrito': carrito, 'total': total_pedido, 'cantidad_total': cantidad_total,
+                'error': f"Ocurrió un error inesperado: {str(e)}"
+            })
+
+    return render(request, 'polls/checkout.html', {
+        'carrito': carrito,
+        'total': total_pedido,
+        'cantidad_total': cantidad_total
+    })
 
 @csrf_exempt
 def webhook_mercadopago(request):

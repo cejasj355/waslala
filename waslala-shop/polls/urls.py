@@ -27,8 +27,11 @@ urlpatterns = [
     path('sistema/categorias/eliminar/<int:categoria_id>/', views.eliminar_categoria, name='eliminar_categoria'),
     path('sistema/inventario/eliminar_producto/<int:producto_id>', views.eliminar_producto, name='eliminar_producto'),
 
-    path('pedido-cancelado/', views.pedido_failure, name='pedido_failure'),
-    path('pedido-pendiente/', views.pedido_pending, name='pedido_pending'),
+    # NUEVAS: Rutas para capturar los retornos (back_urls) de Mercado Pago
+    path('pedido-exito/', views.pedido_exito_mp, name='pedido_exito_mp'),
+    path('pedido-cancelado/', views.pedido_error_mp, name='pedido_error_mp'),
+    path('pedido-pendiente/', views.pedido_pendiente_mp, name='pedido_pendiente_mp'),
+    
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

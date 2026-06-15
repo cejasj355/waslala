@@ -1,4 +1,6 @@
 from django.db import models
+import os
+import uuid
 
 # Create your models here.
 class Categoria(models.Model):
@@ -36,19 +38,38 @@ class ProductoColor(models.Model):
         return f"{self.producto.nombre} - {self.color}"
     
 
+def wrapper_upload_to(instance, filename):
+    # Separamos el nombre original de la extensión (ej: 'jpg', 'png')
+    ext = filename.split('.')[-1]
+    
+    # Generamos un identificador único único (UUID)
+    nuevo_nombre = f"{uuid.uuid4()}.{ext}"
+    
+    # Retornamos la ruta estructurada por año y mes actual, pero con el nuevo nombre
+    # Esto dinámicamente se convertirá en: 'productos/galeria/2026/06/abc123de-f456...'
+    return os.path.join('productos/galeria/%Y/%m', nuevo_nombre)
+
+
 class ImagenProducto(models.Model):
-    producto_color = models.ForeignKey(ProductoColor, on_delete=models.CASCADE, related_name='imagenes_adicionales')
-    imagen = models.ImageField(upload_to='productos/galeria/%Y/%m/%d')
+    # Relación con el producto/color
+    producto_color = models.ForeignKey(
+        'ProductoColor', # Asegurate de que el nombre del modelo coincida
+        on_delete=models.CASCADE, 
+        related_name='imagenes_adicionales'
+    )
+    
+    # Pasamos la función como referencia (sin paréntesis) a upload_to
+    imagen = models.ImageField(upload_to=wrapper_upload_to)
+    
     orden = models.PositiveIntegerField(default=0)
 
     class Meta:
         verbose_name = "Imagen adicional"
-        verbose_name_plural = "Imágenes adicionales"  # <- Corregido aquí
+        verbose_name_plural = "Imágenes adicionales"
         ordering = ['orden']
 
     def __str__(self):
         return f"Imagen de {self.producto_color}"
-    
 
 class VariacionProducto(models.Model):
     producto_color = models.ForeignKey(ProductoColor, on_delete=models.CASCADE, related_name='variaciones')
