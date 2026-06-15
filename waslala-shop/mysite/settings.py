@@ -142,13 +142,12 @@ STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static'), 
 ]
 
-# 2. Donde Django COPIARÁ todo al ejecutar collectstatic (Debe ser un nombre distinto)
-# Cámbialo a 'staticfiles' o 'assets_root' para que no sea igual a la anterior
+# 2. Donde Django COPIARÁ todo al ejecutar collectstatic
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles') 
-
 STATIC_URL = '/static/'
 
-MEDIA_URL = 'media/'
+# 3. Configuración para la carpeta de imágenes que me mostraste
+MEDIA_URL = '/media/' 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
