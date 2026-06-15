@@ -551,7 +551,7 @@ div .form-login {
 
 .grid-productos {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     margin: auto;
     column-gap: 2rem;
 }
@@ -835,7 +835,7 @@ div .form-login {
 
 .list-group-item {
     display: grid;
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: repeat(4, auto);
     row-gap: 0.5rem;
 }
 
