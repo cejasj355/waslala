@@ -82,25 +82,16 @@ def catalogo(request):
 def pedido_exito_mp(request):
     """
     Se ejecuta cuando Mercado Pago redirige con éxito al usuario.
+    Solo muestra la pantalla; el estado 'pagado' lo actualiza el webhook.
     """
     carrito = Carrito(request)
-    carrito.limpiar()  # Vaciamos el carrito de la sesión ya que la compra se completó
-    
-    # Capturamos el id del pedido que mandamos en la back_url
+    carrito.limpiar()
+
     pedido_id = request.GET.get('pedido_id')
     pedido = None
-    
+
     if pedido_id:
         pedido = get_object_or_404(Pedido, id=int(pedido_id))
-        # Si vino aprobado y sigue 'pendiente' localmente, lo actualizamos
-        if pedido.estado == 'pendiente':
-            pedido.estado = 'pagado'
-            pedido.save()
-            # Acá podés disparar las notificaciones si preferís hacerlo al confirmar el pago
-            try:
-                enviar_notificaciones_pedido(pedido)
-            except Exception as e:
-                print(f"Error al enviar notificaciones: {e}")
 
     return render(request, 'polls/pedido_exito.html', {'pedido': pedido})
 
@@ -282,21 +273,23 @@ def checkout(request):
                     "items": items_mp,
                     "back_urls": {
                         "success": f"https://paocejas.pythonanywhere.com/pedido-exito/?pedido_id={pedido.id}",
-                        "failure": "https://paocejas.pythonanywhere.com/pedido-cancelado/",
+                        "failure": f"https://paocejas.pythonanywhere.com/pedido-cancelado/?pedido_id={pedido.id}",
                         "pending": f"https://paocejas.pythonanywhere.com/pedido-pendiente/?pedido_id={pedido.id}"
                     },
-                    "auto_return": "approved",  # Obliga a Mercado Pago a redirigir al éxito automáticamente
-                    "external_reference": str(pedido.id)
+                    "auto_return": "approved",
+                    "external_reference": str(pedido.id),
+                    "notification_url": "https://paocejas.pythonanywhere.com/webhook-mp/"
                 }
 
                 # Creamos la preferencia en la plataforma de Mercado Pago
                 preference_response = sdk.preference().create(preference_data)
-                
+                print(preference_response)
                 # Extraemos la URL de redirección
                 init_point = preference_response["response"]["init_point"]
-
+                print(init_point)
                 # ¡CORRECCIÓN CRÍTICA!: Redireccionamos al usuario directamente hacia Mercado Pago
                 return redirect(init_point)
+
 
             else:
                 # Flujo tradicional de Efectivo / Transferencia bancaria

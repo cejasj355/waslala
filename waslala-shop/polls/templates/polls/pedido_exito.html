@@ -11,9 +11,13 @@
             </div>
 
             <h1 class="fw-bold text-dark mb-3">¡Pedido recibido con éxito!</h1>
-            <p class="fs-5 text-muted mb-4">
-                Hola <strong class="text-dark">{{ pedido.nombre }}</strong>, tu orden <span class="badge bg-secondary">#{{ pedido.id }}</span> ha sido registrada correctamente en nuestro sistema.
-            </p>
+            {% if pedido %}
+                <p class="fs-5 text-muted mb-4">
+                    Hola <strong class="text-dark">{{ pedido.nombre }}</strong>, tu orden <span class="badge bg-secondary">#{{ pedido.id }}</span> ha sido registrada correctamente en nuestro sistema.
+                </p>
+            {% else %}
+                <p>¡Gracias por tu compra!</p>
+            {% endif %}
 
             <div class="card border-0 bg-light p-4 mb-4 rounded-3 text-start">
                 <div class="d-flex align-items-start">
