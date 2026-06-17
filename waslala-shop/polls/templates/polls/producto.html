@@ -8,14 +8,22 @@
         <div id="carouselExample" class="carousel slide">
             <div class="carousel-inner">
                 {% for color_obj in producto.colores.all %}
-                    <div class="carousel-item {% if forloop.first %}active{% endif %} group-carousel-{{ color_obj.id }}" data-color-id="{{ color_obj.id }}">
-                        <img src="{{ color_obj.imagen_principal.url }}" class="d-block w-100" alt="{{ producto.nombre }}">
-                    </div>
-                    {% for e in color_obj.imagenes_adicionales.all %}
-                    <div class="carousel-item group-carousel-{{ color_obj.id }}" data-color-id="{{ color_obj.id }}">
-                        <img src="{{ e.imagen.url }}" class="d-block w-100" alt="Adicional">
-                    </div>
-                    {% endfor %}
+                <div class="carousel-item {% if forloop.first %}active{% endif %} group-carousel-{{ color_obj.id }}"
+                    data-color-id="{{ color_obj.id }}">
+                    {% if color_obj.imagen_principal %}
+                    <img src="{{ color_obj.imagen_principal.url }}" class="d-block w-100" alt="{{ producto.nombre }}">
+                    {% else %}
+                    <img src="/static/images/default-placeholder.png" class="d-block w-100" alt="Imagen no disponible">
+                    {% endif %}
+                </div>
+
+                {% for e in color_obj.imagenes_adicionales.all %}
+                {% if e.imagen %}
+                <div class="carousel-item group-carousel-{{ color_obj.id }}" data-color-id="{{ color_obj.id }}">
+                    <img src="{{ e.imagen.url }}" class="d-block w-100" alt="Adicional">
+                </div>
+                {% endif %}
+                {% endfor %}
                 {% endfor %}
             </div>
             <button class="carousel-control-prev" type="button" data-bs-target="#carouselExample" data-bs-slide="prev">
@@ -33,14 +41,15 @@
             <h1 class="product-title">{{ producto.nombre }}</h1>
             <div class="product-price mb-4">$ {{ producto.precio }}</div>
             <p class="mb-4 text-muted lh-lg">{{ producto.descripcion }}</p>
-            
+
             <div class="mb-4">
                 <span class="text-uppercase small fw-bold tracking-widest d-block mb-2">Selecciona Color</span>
                 <div class="d-flex gap-2">
                     {% for color_obj in producto.colores.all %}
-                        <button type="button" class="btn btn-outline-dark btn-color {% if forloop.first %}active{% endif %}" data-color-id="{{ color_obj.id }}">
-                            {{ color_obj.color }}
-                        </button>
+                    <button type="button" class="btn btn-outline-dark btn-color {% if forloop.first %}active{% endif %}"
+                        data-color-id="{{ color_obj.id }}">
+                        {{ color_obj.color }}
+                    </button>
                     {% endfor %}
                 </div>
             </div>
@@ -49,16 +58,15 @@
                 <span class="text-uppercase small fw-bold tracking-widest d-block mb-2">Selecciona Talle (ARG)</span>
                 <div class="row g-2 id-contenedor-talles">
                     {% for color_obj in producto.colores.all %}
-                        {% for var in color_obj.variaciones.all %}
-                            <div class="col-3 wrapper-talle color-filter-{{ color_obj.id }}" style="display: none;">
-                                <button type="button" 
-                                        class="btn btn-outline-dark w-100 btn-talle {% if var.stock == 0 %}disabled{% endif %}"
-                                        data-variacion-id="{{ var.id }}"
-                                        data-stock="{{ var.stock }}">
-                                    {{ var.talle }}
-                                </button>
-                            </div>
-                        {% endfor %}
+                    {% for var in color_obj.variaciones.all %}
+                    <div class="col-3 wrapper-talle color-filter-{{ color_obj.id }}" style="display: none;">
+                        <button type="button"
+                            class="btn btn-outline-dark w-100 btn-talle {% if var.stock == 0 %}disabled{% endif %}"
+                            data-variacion-id="{{ var.id }}" data-stock="{{ var.stock }}">
+                            {{ var.talle }}
+                        </button>
+                    </div>
+                    {% endfor %}
                     {% endfor %}
                 </div>
             </div>
@@ -66,9 +74,11 @@
             <div class="border-top border-dark pt-4 mb-5">
                 <span class="text-uppercase small fw-bold tracking-widest d-block mb-2">Cantidad</span>
                 <div class="d-flex gap-3 align-items-center mb-4">
-                    <input type="number" id="input-cantidad" class="form-control text-center" value="1" min="1" style="width: 80px; height: 50px;">
-                    
-                    <button id="btn-add-cart" class="btn btn-dark py-3 text-uppercase fw-bold w-100" style="height: 50px;" disabled>
+                    <input type="number" id="input-cantidad" class="form-control text-center" value="1" min="1"
+                        style="width: 80px; height: 50px;">
+
+                    <button id="btn-add-cart" class="btn btn-dark py-3 text-uppercase fw-bold w-100"
+                        style="height: 50px;" disabled>
                         Selecciona un talle
                     </button>
                 </div>
@@ -78,142 +88,142 @@
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    const botonesColor = document.querySelectorAll(".btn-color");
-    const botonesTalle = document.querySelectorAll(".btn-talle");
-    const wrappersTalle = document.querySelectorAll(".wrapper-talle");
-    const itemsCarrusel = document.querySelectorAll("[class*='group-carousel-']");
-    const btnAddCart = document.getElementById("btn-add-cart");
-    // NUEVO: Capturamos el input de cantidad
-    const inputCantidad = document.getElementById("input-cantidad");
-    
-    let variacionSeleccionadaId = null;
+    document.addEventListener("DOMContentLoaded", function () {
+        const botonesColor = document.querySelectorAll(".btn-color");
+        const botonesTalle = document.querySelectorAll(".btn-talle");
+        const wrappersTalle = document.querySelectorAll(".wrapper-talle");
+        const itemsCarrusel = document.querySelectorAll("[class*='group-carousel-']");
+        const btnAddCart = document.getElementById("btn-add-cart");
+        // NUEVO: Capturamos el input de cantidad
+        const inputCantidad = document.getElementById("input-cantidad");
 
-    function cambiarFiltroColor(colorId) {
-        // Limpiamos selecciones anteriores de talle
-        botonesTalle.forEach(btn => btn.classList.remove("active"));
-        variacionSeleccionadaId = null;
-        btnAddCart.disabled = true;
-        btnAddCart.innerText = "Selecciona un talle";
-        
-        // NUEVO: Reseteamos el input de cantidad al cambiar de color
-        if (inputCantidad) {
-            inputCantidad.value = 1;
-            inputCantidad.removeAttribute("max");
-        }
+        let variacionSeleccionadaId = null;
 
-        // Mostrar únicamente los talles correspondientes a este color
-        wrappersTalle.forEach(wrapper => {
-            if (wrapper.classList.contains(`color-filter-${colorId}`)) {
-                wrapper.style.display = "block";
-            } else {
-                wrapper.style.display = "none";
-            }
-        });
+        function cambiarFiltroColor(colorId) {
+            // Limpiamos selecciones anteriores de talle
+            botonesTalle.forEach(btn => btn.classList.remove("active"));
+            variacionSeleccionadaId = null;
+            btnAddCart.disabled = true;
+            btnAddCart.innerText = "Selecciona un talle";
 
-        // Desplazar carrusel de fotos hacia el color seleccionado
-        let primeraFotoColor = null;
-        itemsCarrusel.forEach(item => {
-            item.classList.remove("active");
-            if (item.getAttribute("data-color-id") === colorId && !primeraFotoColor) {
-                primeraFotoColor = item;
-            }
-        });
-        if (primeraFotoColor) primeraFotoColor.classList.add("active");
-    }
-
-    // Evento de clicks en Colores
-    botonesColor.forEach(btn => {
-        btn.addEventListener("click", function() {
-            botonesColor.forEach(b => b.classList.remove("active"));
-            this.classList.add("active");
-            cambiarFiltroColor(this.getAttribute("data-color-id"));
-        });
-    });
-
-    // Evento de clicks en Talles
-    botonesTalle.forEach(btn => {
-        btn.addEventListener("click", function() {
-            if (this.classList.contains("disabled")) return;
-            botonesTalle.forEach(b => b.classList.remove("active"));
-            this.classList.add("active");
-            
-            variacionSeleccionadaId = this.getAttribute("data-variacion-id");
-            
-            // NUEVO: Ajustamos dinámicamente el valor máximo del input según el stock disponible
+            // NUEVO: Reseteamos el input de cantidad al cambiar de color
             if (inputCantidad) {
-                const stockDisponible = parseInt(this.getAttribute("data-stock")) || 0;
-                inputCantidad.max = stockDisponible;
-                inputCantidad.value = 1; // Inicializar en 1 siempre que se cambia de talle
+                inputCantidad.value = 1;
+                inputCantidad.removeAttribute("max");
             }
 
-            btnAddCart.disabled = false;
-            btnAddCart.innerText = "Agregar al carrito";
-        });
-    });
+            // Mostrar únicamente los talles correspondientes a este color
+            wrappersTalle.forEach(wrapper => {
+                if (wrapper.classList.contains(`color-filter-${colorId}`)) {
+                    wrapper.style.display = "block";
+                } else {
+                    wrapper.style.display = "none";
+                }
+            });
 
-    // Filtro inicial con el primer color activo al cargar la página
-    const colorActivoInicial = document.querySelector(".btn-color.active");
-    if (colorActivoInicial) {
-        cambiarFiltroColor(colorActivoInicial.getAttribute("data-color-id"));
-    }
-
-    // Envío por AJAX a Django
-    btnAddCart.addEventListener("click", function() {
-        if (!variacionSeleccionadaId) return;
-
-        // NUEVO: Obtenemos el valor actual del input de cantidad (por defecto 1 si no existe o está vacío)
-        const cantidad = inputCantidad ? (parseInt(inputCantidad.value) || 1) : 1;
-        const maxStock = inputCantidad ? (parseInt(inputCantidad.max) || 1) : 1;
-
-        // NUEVO: Validación visual previa en el navegador por si el usuario escribe un número mayor al stock por teclado
-        if (cantidad > maxStock) {
-            alert(`Lo sentimos, solo quedan ${maxStock} unidades disponibles de este talle.`);
-            inputCantidad.value = maxStock;
-            return;
+            // Desplazar carrusel de fotos hacia el color seleccionado
+            let primeraFotoColor = null;
+            itemsCarrusel.forEach(item => {
+                item.classList.remove("active");
+                if (item.getAttribute("data-color-id") === colorId && !primeraFotoColor) {
+                    primeraFotoColor = item;
+                }
+            });
+            if (primeraFotoColor) primeraFotoColor.classList.add("active");
         }
 
-        // MODIFICADO: Añadimos la cantidad como parámetro de consulta (?cantidad=X) en la URL
-        const url = `/agregar/${variacionSeleccionadaId}/?cantidad=${cantidad}`; 
-
-        fetch(url, {
-            method: 'GET',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(response => {
-            // Pasamos el JSON al siguiente bloque sin importar si el código es 200 (OK) o 400 (Error)
-            return response.json().then(data => {
-                if (!response.ok) {
-                    // Si el servidor responde con error (status=400), rechazamos la promesa enviando el JSON al .catch
-                    return Promise.reject(data);
-                }
-                return data;
+        // Evento de clicks en Colores
+        botonesColor.forEach(btn => {
+            btn.addEventListener("click", function () {
+                botonesColor.forEach(b => b.classList.remove("active"));
+                this.classList.add("active");
+                cambiarFiltroColor(this.getAttribute("data-color-id"));
             });
-        })
-        .then(data => {
-            // Este bloque se ejecuta SOLO si el producto se agregó con éxito (status 200)
-            if (data.message) {
-                alert(data.message);
-                const contador = document.getElementById("cart-counter");
-                if (contador) {
-                    contador.innerText = data.cart_count;
-                    contador.classList.remove("d-none");
+        });
+
+        // Evento de clicks en Talles
+        botonesTalle.forEach(btn => {
+            btn.addEventListener("click", function () {
+                if (this.classList.contains("disabled")) return;
+                botonesTalle.forEach(b => b.classList.remove("active"));
+                this.classList.add("active");
+
+                variacionSeleccionadaId = this.getAttribute("data-variacion-id");
+
+                // NUEVO: Ajustamos dinámicamente el valor máximo del input según el stock disponible
+                if (inputCantidad) {
+                    const stockDisponible = parseInt(this.getAttribute("data-stock")) || 0;
+                    inputCantidad.max = stockDisponible;
+                    inputCantidad.value = 1; // Inicializar en 1 siempre que se cambia de talle
                 }
+
+                btnAddCart.disabled = false;
+                btnAddCart.innerText = "Agregar al carrito";
+            });
+        });
+
+        // Filtro inicial con el primer color activo al cargar la página
+        const colorActivoInicial = document.querySelector(".btn-color.active");
+        if (colorActivoInicial) {
+            cambiarFiltroColor(colorActivoInicial.getAttribute("data-color-id"));
+        }
+
+        // Envío por AJAX a Django
+        btnAddCart.addEventListener("click", function () {
+            if (!variacionSeleccionadaId) return;
+
+            // NUEVO: Obtenemos el valor actual del input de cantidad (por defecto 1 si no existe o está vacío)
+            const cantidad = inputCantidad ? (parseInt(inputCantidad.value) || 1) : 1;
+            const maxStock = inputCantidad ? (parseInt(inputCantidad.max) || 1) : 1;
+
+            // NUEVO: Validación visual previa en el navegador por si el usuario escribe un número mayor al stock por teclado
+            if (cantidad > maxStock) {
+                alert(`Lo sentimos, solo quedan ${maxStock} unidades disponibles de este talle.`);
+                inputCantidad.value = maxStock;
+                return;
             }
-        })
-        .catch(error => {
-            // Este bloque captura las respuestas de error estructuradas (status 400)
-            console.error("Control de Stock:", error);
-            
-            // Si el backend envió un objeto con la propiedad 'error', mostramos ese mensaje exacto
-            if (error && error.error) {
-                alert(error.error); 
-            } else {
-                // En caso de un fallo real de red o servidor caído
-                alert("Hubo un problema de conexión con el servidor de Waslala. Revisa la consola.");
-            }
+
+            // MODIFICADO: Añadimos la cantidad como parámetro de consulta (?cantidad=X) en la URL
+            const url = `/agregar/${variacionSeleccionadaId}/?cantidad=${cantidad}`;
+
+            fetch(url, {
+                method: 'GET',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(response => {
+                    // Pasamos el JSON al siguiente bloque sin importar si el código es 200 (OK) o 400 (Error)
+                    return response.json().then(data => {
+                        if (!response.ok) {
+                            // Si el servidor responde con error (status=400), rechazamos la promesa enviando el JSON al .catch
+                            return Promise.reject(data);
+                        }
+                        return data;
+                    });
+                })
+                .then(data => {
+                    // Este bloque se ejecuta SOLO si el producto se agregó con éxito (status 200)
+                    if (data.message) {
+                        alert(data.message);
+                        const contador = document.getElementById("cart-counter");
+                        if (contador) {
+                            contador.innerText = data.cart_count;
+                            contador.classList.remove("d-none");
+                        }
+                    }
+                })
+                .catch(error => {
+                    // Este bloque captura las respuestas de error estructuradas (status 400)
+                    console.error("Control de Stock:", error);
+
+                    // Si el backend envió un objeto con la propiedad 'error', mostramos ese mensaje exacto
+                    if (error && error.error) {
+                        alert(error.error);
+                    } else {
+                        // En caso de un fallo real de red o servidor caído
+                        alert("Hubo un problema de conexión con el servidor de Waslala. Revisa la consola.");
+                    }
+                });
         });
     });
-});
 </script>
 {% endblock %}
