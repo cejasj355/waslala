@@ -25,12 +25,14 @@ urlpatterns = [
     path('sistema/categorias/', views.panel_categorias, name='panel_categorias'),
     path('sistema/categorias/guardar/', views.guardar_categoria, name='guardar_categoria'),
     path('sistema/categorias/eliminar/<int:categoria_id>/', views.eliminar_categoria, name='eliminar_categoria'),
-    path('sistema/inventario/eliminar_producto/<int:producto_id>', views.eliminar_producto, name='eliminar_producto'),
+    path('sistema/inventario/eliminar_producto/<int:producto_id>/', views.eliminar_producto, name='eliminar_producto'),
+    path('sistema/inventario/editar_producto/<int:producto_id>/', views.editar_producto_unificado, name='editar_producto'),
 
     # NUEVAS: Rutas para capturar los retornos (back_urls) de Mercado Pago
     path('pedido-exito/', views.pedido_exito_mp, name='pedido_exito_mp'),
     path('pedido-cancelado/', views.pedido_error_mp, name='pedido_error_mp'),
     path('pedido-pendiente/', views.pedido_pendiente_mp, name='pedido_pendiente_mp'),
+    path('sistema/inventario/editar/<int:producto_id>/', views.editar_producto_unificado, name='editar_producto_unificado'),
     
 ]
 if settings.DEBUG:

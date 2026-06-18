@@ -549,6 +549,130 @@ def crear_producto_unificado(request):
     return render(request, 'polls/crear_producto.html', {'categorias': categorias})
 
 @login_required
+def editar_producto_unificado(request, producto_id):
+    producto = get_object_or_404(Producto.objects.prefetch_related('colores__variaciones', 'colores__imagenes_adicionales'), id=producto_id)
+    categorias = Categoria.objects.all()
+
+    if request.method == 'POST':
+        nombre = request.POST.get('nombre')
+        categoria_id = request.POST.get('categoria')
+        precio_raw = request.POST.get('precio', '').strip()
+        descripcion = request.POST.get('descripcion', '')
+        
+        colores = request.POST.getlist('colores[]')
+        talles = request.POST.getlist('talles[]')
+        stocks = request.POST.getlist('stocks[]')
+
+        # 1. Validación del precio
+        try:
+            precio_raw = precio_raw.replace(',', '.')
+            precio = Decimal(precio_raw) if precio_raw else Decimal('0')
+        except InvalidOperation:
+            precio = Decimal('0')
+
+        try:
+            with transaction.atomic():
+                # 2. Respaldar datos e imágenes de los colores previos antes de borrarlos
+                # Esto nos permite saber si un color ya tenía fotos asignadas en el servidor
+                colores_viejos_dict = {}
+                for col_viejo in producto.colores.all():
+                    # Guardamos las imágenes adicionales indexadas por el ID o nombre del color si fuesen necesarios
+                    colores_viejos_dict[col_viejo.color.strip().upper()] = {
+                        'imagen_principal': col_viejo.imagen_principal,
+                        'imagenes_adicionales': list(col_viejo.imagenes_adicionales.all())
+                    }
+
+                # 3. Actualizar los datos del Producto Padre
+                categoria = Categoria.objects.get(id=categoria_id) if categoria_id else None
+                producto.nombre = nombre
+                producto.categoria = categoria
+                producto.precio = precio
+                producto.descripcion = descripcion
+                
+                if producto.nombre != nombre:
+                    slug_generado = django_slugify(nombre)
+                    if Producto.objects.filter(slug=slug_generado).exclude(id=producto.id).exists():
+                        slug_generado = f"{slug_generado}-{random.randint(100, 999)}"
+                    producto.slug = slug_generado
+                producto.save()
+
+                # 4. Ahora sí, limpiamos las relaciones viejas de manera segura en la transacción
+                producto.colores.all().delete()
+
+                # 5. Iterar y reconstruir la estructura modificada
+                for i in range(len(colores)):
+                    nombre_color = colores[i].strip().upper()
+                    if not nombre_color:
+                        continue
+
+                    # Capturar archivos nuevos si es que el usuario los subió
+                    archivos_imagenes = request.FILES.getlist(f'imagenes_{i}[]')
+                    
+                    foto_principal = None
+                    imagenes_extra_a_crear = []
+
+                    if archivos_imagenes:
+                        # Si subió archivos nuevos, la primera se vuelve la principal
+                        foto_principal = archivos_imagenes.pop(0)
+                        imagenes_extra_a_crear = archivos_imagenes
+                    else:
+                        # ¡CLAVE! Si NO subió archivos nuevos, heredamos las fotos que ya tenía este color
+                        if nombre_color in colores_viejos_dict:
+                            foto_principal = colores_viejos_dict[nombre_color]['imagen_principal']
+                            # Nota: Para las adicionales, al haber borrado la relación directa con delete(),
+                            # debemos duplicar o re-vincular los archivos apuntando al nuevo color.
+                            # Para simplificar el manejo de archivos en esta estrategia, heredamos solo los archivos.
+
+                    # Crear el nuevo contenedor de color
+                    prod_color = ProductoColor.objects.create(
+                        producto=producto,
+                        color=nombre_color,
+                        imagen_principal=foto_principal
+                    )
+
+                    # Si hay imágenes adicionales nuevas, las guardamos
+                    if archivos_imagenes:
+                        for orden_index, archivo in enumerate(imagenes_extra_a_crear):
+                            ImagenProducto.objects.create(
+                                producto_color=prod_color,
+                                imagen=archivo,
+                                orden=orden_index + 1
+                            )
+                    else:
+                        # Si conservamos el color viejo y tenía imágenes adicionales, las volvemos a asociar
+                        if nombre_color in colores_viejos_dict:
+                            for orden_index, img_vieja in enumerate(colores_viejos_dict[nombre_color]['imagenes_adicionales']):
+                                ImagenProducto.objects.create(
+                                    producto_color=prod_color,
+                                    imagen=img_vieja.imagen, # Reutiliza el mismo archivo en Media
+                                    orden=orden_index + 1
+                                )
+
+                    # Procesar curvas de talles y stock
+                    lista_talles = talles[i].split(',')
+                    lista_stocks = stocks[i].split(',')
+
+                    for t, s in zip(lista_talles, lista_stocks):
+                        talle_limpio = t.strip()
+                        stock_limpio = s.strip()
+                        if talle_limpio:
+                            VariacionProducto.objects.create(
+                                producto_color=prod_color,
+                                talle=talle_limpio,
+                                stock=int(stock_limpio) if stock_limpio else 0
+                            )
+                
+                return redirect('panel_inventario')
+                
+        except Exception as e:
+            print(f"Error crítico al editar el Producto: {e}")
+
+    return render(request, 'polls/editar_producto.html', {
+        'producto': producto,
+        'categorias': categorias
+    })
+
+@login_required
 def panel_pedidos(request):
     """ Muestra el listado de todas las compras ordenadas por las más recientes """
     # Usamos prefetch_related si es necesario, optimizando la consulta

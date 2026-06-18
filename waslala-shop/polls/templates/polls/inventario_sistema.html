@@ -20,7 +20,6 @@
 
                     <a class="nav-link" href="/sistema/categorias/"><i class="bi bi-tags"></i> Categorías</a>
 
-                    <a class="nav-link" href="/admin/"><i class="bi bi-sliders"></i> Configuración Django</a>
                 </nav>
             </div>
 
@@ -42,9 +41,10 @@
                             <span class="badge bg-secondary me-2">{{ pc.producto.categoria|default:"Calzado" }}</span>
                             <span class="text-muted small">Color: <strong class="text-dark">{{ pc.color}}</strong></span>
                             <div class="btn-config">
-                                <button type="button" class="btn btn-primary btn-sm">Editar</button>
-                                
-                                <a href="{% url 'eliminar_producto' pc.id %}" type="button" class="btn btn-secondary btn-sm">Eliminar</a>
+                                <a href="{% url 'editar_producto_unificado' pc.producto.id %}" class="btn btn-primary btn-sm">
+                                    Editar
+                                </a>
+                                <a href="{% url 'eliminar_producto' pc.producto.id %}" type="button" class="btn btn-secondary btn-sm">Eliminar</a>
                             </div>
                         </div>
 
