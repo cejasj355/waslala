@@ -11,7 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 import json
 from django.utils.text import slugify as django_slugify
 from django.db import transaction
-from .utils import enviar_notificaciones_pedido
+from .utils import enviar_notificaciones_pedido, convertir_a_webp
 from decimal import InvalidOperation, Decimal
 import json
 import hmac
@@ -364,6 +364,11 @@ def _validar_firma_mercadopago(request):
 @csrf_exempt
 def webhook_mercadopago(request):
     if request.method == 'POST':
+        # Verificamos que la notificación realmente venga de Mercado Pago
+        # antes de tocar la base de datos (evita que alguien marque pedidos como pagados a mano)
+        if not _validar_firma_mercadopago(request):
+            return HttpResponse(status=401)
+
         sdk = mercadopago.SDK(settings.MERCADO_PAGO_ACCESS_TOKEN)
         
         try:
@@ -558,7 +563,8 @@ def crear_producto_unificado(request):
                     foto_principal = None
                     if archivos_imagenes:
                         # Sacamos la primera imagen de la lista para usarla como portada
-                        foto_principal = archivos_imagenes.pop(0) 
+                        # y la convertimos a WebP para que pese menos en el servidor
+                        foto_principal = convertir_a_webp(archivos_imagenes.pop(0))
                         
                     prod_color = ProductoColor.objects.create(
                         producto=producto,
@@ -570,7 +576,7 @@ def crear_producto_unificado(request):
                     for orden_index, archivo in enumerate(archivos_imagenes):
                         ImagenProducto.objects.create(
                             producto_color=prod_color,
-                            imagen=archivo,
+                            imagen=convertir_a_webp(archivo),
                             orden=orden_index + 1
                         )
 
@@ -660,6 +666,8 @@ def editar_producto_unificado(request, producto_id):
 
                     if archivos_imagenes:
                         # Si subió archivos nuevos, la primera se vuelve la principal
+                        # y convertimos TODAS a WebP antes de guardarlas
+                        archivos_imagenes = [convertir_a_webp(a) for a in archivos_imagenes]
                         foto_principal = archivos_imagenes.pop(0)
                         imagenes_extra_a_crear = archivos_imagenes
                     else:
@@ -727,6 +735,15 @@ def panel_pedidos(request):
     return render(request, 'polls/pedidos.html', {'pedidos': pedidos})
 
 @login_required
+def detalle_pedido(request, pedido_id):
+    """ Muestra el detalle completo de un pedido puntual: datos del cliente e ítems comprados """
+    pedido = get_object_or_404(
+        Pedido.objects.prefetch_related('items__variacion__producto_color__producto'),
+        id=pedido_id
+    )
+    return render(request, 'polls/detalle_pedido.html', {'pedido': pedido})
+
+@login_required
 def panel_categorias(request):
     """ Muestra la pantalla de gestión de categorías (Formulario + Tabla) """
     categorias = Categoria.objects.all().order_by('nombre')
@@ -745,6 +762,21 @@ def guardar_categoria(request):
             if not Categoria.objects.filter(slug=slug_cat).exists():
                 Categoria.objects.create(nombre=nombre_cat, slug=slug_cat)
                 
+    return redirect('panel_categorias')
+
+@login_required
+def editar_categoria(request, categoria_id):
+    """ Procesa el formulario para editar el nombre (y slug) de una categoría existente """
+    categoria = get_object_or_404(Categoria, id=categoria_id)
+    if request.method == 'POST':
+        nombre_cat = request.POST.get('nombre', '').strip()
+        if nombre_cat:
+            slug_cat = django_slugify(nombre_cat)
+            # Evitamos colisión de slug con OTRA categoría (excluyendo la actual, que obviamente ya tiene su propio slug)
+            if not Categoria.objects.exclude(id=categoria.id).filter(slug=slug_cat).exists():
+                categoria.nombre = nombre_cat
+                categoria.slug = slug_cat
+                categoria.save()
     return redirect('panel_categorias')
 
 @login_required

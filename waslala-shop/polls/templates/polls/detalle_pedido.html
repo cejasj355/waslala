@@ -1,0 +1,127 @@
+{% extends 'polls/base.html' %}
+{% block title %}Pedido #{{ pedido.id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+
+        <div class="col-md-3 col-lg-2 px-0 sidebar d-none d-md-block">
+            <div class="sidebar-header"><i class="bi bi-bag-heart-fill text-danger me-1"></i> Dashboard</div>
+            <div class="seccion-label">Herramientas</div>
+            <nav class="nav flex-column">
+                <a class="nav-link" href="/sistema/inventario/"><i class="bi bi-box-seam"></i> Control de Stock</a>
+                <a class="nav-link" href="/sistema/inventario/nuevo/"><i class="bi bi-plus-circle"></i> Cargar Nuevo</a>
+                <a class="nav-link active" href="/sistema/pedidos/"><i class="bi bi-receipt"></i> Pedidos / Ventas</a>
+                <a class="nav-link" href="/sistema/categorias/"><i class="bi bi-tags"></i> Categorías</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10 px-4 py-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4 class="fw-bold text-dark mb-0">Pedido #{{ pedido.id }}</h4>
+                    <p class="text-muted small mb-0">{{ pedido.fecha_creacion|date:"d/m/Y H:i" }}hs</p>
+                </div>
+                <a href="{% url 'panel_pedidos' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left"></i> Volver al listado
+                </a>
+            </div>
+
+            <div class="row g-4">
+                <!-- Datos del cliente -->
+                <div class="col-lg-4">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
+                        <h5 class="fw-bold text-secondary mb-3" style="font-size: 1rem;">
+                            <i class="bi bi-person-fill text-primary me-1"></i> Datos del Cliente
+                        </h5>
+                        <p class="mb-2"><strong class="text-dark">Nombre:</strong> {{ pedido.nombre }} {{ pedido.apellido }}</p>
+                        <p class="mb-2"><strong class="text-dark">Email:</strong> {{ pedido.email }}</p>
+                        <p class="mb-2"><strong class="text-dark">WhatsApp:</strong> {{ pedido.whatsapp }}</p>
+                        <p class="mb-3"><strong class="text-dark">Dirección:</strong> {{ pedido.direccion }}</p>
+
+                        <hr>
+
+                        <p class="mb-2">
+                            <strong class="text-dark">Método de pago:</strong>
+                            <span class="badge bg-light text-dark border">{{ pedido.get_metodo_pago_display }}</span>
+                        </p>
+                        <p class="mb-3">
+                            <strong class="text-dark">Estado:</strong>
+                            {% if pedido.estado == 'pendiente' %}
+                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2">Pendiente de Pago</span>
+                            {% elif pedido.estado == 'pagado' %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2">Pagado / En Gestión</span>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2">{{ pedido.get_estado_display }}</span>
+                            {% endif %}
+                        </p>
+
+                        {% if pedido.whatsapp %}
+                        <a href="https://wa.me/{{ pedido.whatsapp }}?text=Hola%20{{ pedido.nombre }},%20te%20contacto%20de%20Waslala%20Shop%20por%20tu%20pedido%20%23{{ pedido.id }}"
+                           target="_blank" class="btn btn-success btn-sm w-100">
+                            <i class="bi bi-whatsapp"></i> Contactar por WhatsApp
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Items del pedido -->
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm rounded-3">
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                                    <thead class="table-light text-secondary">
+                                        <tr>
+                                            <th class="ps-3">Producto</th>
+                                            <th>Color / Talle</th>
+                                            <th>Cantidad</th>
+                                            <th class="text-end pe-3">Subtotal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in pedido.items.all %}
+                                        <tr>
+                                            <td class="ps-3 fw-bold text-dark">
+                                                {% if item.variacion %}
+                                                    {{ item.variacion.producto_color.producto.nombre }}
+                                                {% else %}
+                                                    <span class="text-muted">[Producto eliminado del catálogo]</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-muted">
+                                                {% if item.variacion %}
+                                                    {{ item.variacion.producto_color.color }} / Talle {{ item.variacion.talle }}
+                                                {% else %}
+                                                    —
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ item.cantidad }} x ${{ item.precio_unitario }}</td>
+                                            <td class="text-end pe-3 fw-bold text-dark">
+                                                ${% widthratio item.cantidad 1 item.precio_unitario %}
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="4" class="text-center py-4 text-muted">
+                                                Este pedido no tiene ítems registrados.
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="table-light">
+                                            <td colspan="3" class="ps-3 text-end fw-bold text-dark">Total del pedido:</td>
+                                            <td class="text-end pe-3 fw-bold text-dark fs-5">${{ pedido.total }}</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

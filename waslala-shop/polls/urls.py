@@ -20,10 +20,12 @@ urlpatterns = [
     path('sistema/inventario/nuevo/', views.crear_producto_unificado, name='crear_producto_unificado'),
     # RUTAS PARA PEDIDOS
     path('sistema/pedidos/', views.panel_pedidos, name='panel_pedidos'),
+    path('sistema/pedidos/<int:pedido_id>/', views.detalle_pedido, name='detalle_pedido'),
     
     # RUTAS PARA CATEGORÍAS
     path('sistema/categorias/', views.panel_categorias, name='panel_categorias'),
     path('sistema/categorias/guardar/', views.guardar_categoria, name='guardar_categoria'),
+    path('sistema/categorias/editar/<int:categoria_id>/', views.editar_categoria, name='editar_categoria'),
     path('sistema/categorias/eliminar/<int:categoria_id>/', views.eliminar_categoria, name='eliminar_categoria'),
     path('sistema/inventario/eliminar_producto/<int:producto_id>/', views.eliminar_producto, name='eliminar_producto'),
     path('sistema/inventario/editar_producto/<int:producto_id>/', views.editar_producto_unificado, name='editar_producto'),

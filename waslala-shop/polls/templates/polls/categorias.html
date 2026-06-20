@@ -57,8 +57,12 @@
                                                 <form method="POST" action="/sistema/categorias/eliminar/{{ cat.id }}/" style="display:inline;" onsubmit="return confirm('¿Seguro deseas eliminar esta categoría?');">
                                                 {% csrf_token %}
                                                     <div class="btn-config">
-                                                        <button type="button" class="btn btn-primary btn-sm">Editar</button>
-                                                        <button type="button" class="btn btn-secondary btn-sm">Eliminar</button>
+                                                        <button type="button" class="btn btn-primary btn-sm"
+                                                            data-bs-toggle="modal" data-bs-target="#modalEditarCategoria"
+                                                            data-id="{{ cat.id }}" data-nombre="{{ cat.nombre }}">
+                                                            Editar
+                                                        </button>
+                                                        <button type="submit" class="btn btn-secondary btn-sm">Eliminar</button>
                                                     </div>
                                                     
                                                 </form>
@@ -80,4 +84,42 @@
             </div> </div>
     </div>
 </div>
+
+<!-- Modal: Editar Categoría (compartido por todas las filas) -->
+<div class="modal fade" id="modalEditarCategoria" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="formEditarCategoria" method="POST" action="">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Editar Categoría</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label small fw-bold text-muted">Nombre de la Categoría</label>
+                    <input type="text" name="nombre" id="inputEditarNombre" class="form-control" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-bold">
+                        <i class="bi bi-check-lg"></i> Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Cuando se abre el modal, lo precargamos con los datos de la categoría clickeada
+    const modalEditarCategoria = document.getElementById('modalEditarCategoria');
+    modalEditarCategoria.addEventListener('show.bs.modal', function (event) {
+        const boton = event.relatedTarget;
+        const categoriaId = boton.getAttribute('data-id');
+        const nombreActual = boton.getAttribute('data-nombre');
+
+        document.getElementById('inputEditarNombre').value = nombreActual;
+        document.getElementById('formEditarCategoria').action = `/sistema/categorias/editar/${categoriaId}/`;
+    });
+</script>
 {% endblock %}
