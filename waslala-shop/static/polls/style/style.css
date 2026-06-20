@@ -882,4 +882,12 @@ div .form-login {
 .btn-config .btn-secondary {
   background-color: red;
   border-color: #000;
+}
+
+.btn-talles {
+  display: inline-block;
+}
+
+.btn-talles button {
+  margin: 0.2rem 0.2rem;
 }/*# sourceMappingURL=style.css.map */

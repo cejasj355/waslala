@@ -44,7 +44,7 @@
 
             <div class="mb-4">
                 <span class="text-uppercase small fw-bold tracking-widest d-block mb-2">Selecciona Color</span>
-                <div class="d-flex gap-2">
+                <div class="btn-talles gap-2">
                     {% for color_obj in producto.colores.all %}
                     <button type="button" class="btn btn-outline-dark btn-color {% if forloop.first %}active{% endif %}"
                         data-color-id="{{ color_obj.id }}">
