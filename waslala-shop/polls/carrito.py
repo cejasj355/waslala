@@ -52,6 +52,11 @@ class Carrito:
                 precio_unitario = float(self.carrito[id_var]["precio"])
                 self.carrito[id_var]["total"] = str(precio_unitario * nueva_cantidad)
             self.save()
+    def limpiar(self):
+        """Vacía completamente el carrito (se usa luego de confirmar un pedido)."""
+        self.session["carrito"] = {}
+        self.carrito = self.session["carrito"]
+        self.save()
 
 
     def save(self):

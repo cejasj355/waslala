@@ -37,6 +37,8 @@ DEBUG = env('DEBUG')
 # --- Tus variables de Mercado Pago ---
 MERCADO_PAGO_PUBLIC_KEY = env('MERCADO_PAGO_PUBLIC_KEY')
 MERCADO_PAGO_ACCESS_TOKEN = env('MERCADO_PAGO_ACCESS_TOKEN')
+MERCADO_PAGO_WEBHOOK_SECRET = env('MERCADO_PAGO_WEBHOOK_SECRET')
+
 
 ALLOWED_HOSTS = [
     'waslalashoes.com.ar',
@@ -155,5 +157,5 @@ EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'waslalastyle@gmail.com'
-EMAIL_HOST_PASSWORD = ''
+EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD')
 LOGIN_REDIRECT_URL = '/sistema/inventario/'

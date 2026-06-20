@@ -13,6 +13,9 @@ from django.utils.text import slugify as django_slugify
 from django.db import transaction
 from .utils import enviar_notificaciones_pedido
 from decimal import InvalidOperation, Decimal
+import json
+import hmac
+import hashlib
 # Create your views here.
 
 from django.http import HttpResponse
@@ -313,6 +316,50 @@ def checkout(request):
         'total': total_pedido,
         'cantidad_total': cantidad_total
     })
+def _validar_firma_mercadopago(request):
+    """
+    Valida que la notificación recibida realmente provenga de Mercado Pago,
+    siguiendo el algoritmo oficial de validación por firma HMAC-SHA256
+    (header x-signature). Devuelve True si la firma es válida.
+    """
+    x_signature = request.headers.get('x-signature', '')
+    x_request_id = request.headers.get('x-request-id', '')
+    data_id = request.GET.get('data.id', '')
+
+    if not x_signature or not data_id:
+        return False
+
+    # Según la doc oficial: si el data.id es alfanumérico, debe ir en minúsculas
+    if data_id.isalnum():
+        data_id = data_id.lower()
+
+    # El header viene como "ts=...,v1=..." -> lo separamos
+    ts = None
+    v1 = None
+    for parte in x_signature.split(','):
+        if '=' not in parte:
+            continue
+        clave, valor = parte.split('=', 1)
+        clave = clave.strip()
+        valor = valor.strip()
+        if clave == 'ts':
+            ts = valor
+        elif clave == 'v1':
+            v1 = valor
+
+    if not ts or not v1:
+        return False
+
+    # Armamos el manifest exacto que pide Mercado Pago y calculamos el HMAC
+    manifest = f"id:{data_id};request-id:{x_request_id};ts:{ts};"
+    firma_calculada = hmac.new(
+        settings.MERCADO_PAGO_WEBHOOK_SECRET.encode(),
+        msg=manifest.encode(),
+        digestmod=hashlib.sha256
+    ).hexdigest()
+
+    # Comparación segura (evita timing attacks)
+    return hmac.compare_digest(firma_calculada, v1)
 
 @csrf_exempt
 def webhook_mercadopago(request):
