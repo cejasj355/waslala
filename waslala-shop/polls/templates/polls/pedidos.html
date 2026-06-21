@@ -65,12 +65,12 @@
                                         <div class="btn-group btn-group-sm">
                                             {% if pedido.whatsapp %}
                                             <a href="https://wa.me/{{ pedido.whatsapp }}?text=Hola%20{{ pedido.nombre }},%20te%20contacto%20de%20Waslala%20Shop%20por%20tu%20pedido%20%23{{ pedido.id }}" 
-                                               target="_blank" class="btn btn-outline-success" title="Enviar WhatsApp">
-                                                <i class="bi bi-whatsapp"></i>
+                                               target="_blank" class="btn btn-primary" title="Enviar WhatsApp">
+                                                WhatsApp
                                             </a>
                                             {% endif %}
-                                            <a href="/sistema/pedidos/{{ pedido.id }}/" class="btn btn-outline-dark" title="Ver Detalles">
-                                                <i class="bi bi-eye"></i>
+                                            <a href="/sistema/pedidos/{{ pedido.id }}/" class="btn btn-secondary" title="Ver Detalles">
+                                                Ver Detalle
                                             </a>
                                         </div>
                                     </td>

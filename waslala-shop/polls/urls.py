@@ -35,6 +35,7 @@ urlpatterns = [
     path('pedido-cancelado/', views.pedido_error_mp, name='pedido_error_mp'),
     path('pedido-pendiente/', views.pedido_pendiente_mp, name='pedido_pendiente_mp'),
     path('sistema/inventario/editar/<int:producto_id>/', views.editar_producto_unificado, name='editar_producto_unificado'),
+    path('sistema/pedidos/<int:pedido_id>/actualizar-estado/', views.actualizar_estado_pedido, name='actualizar_estado_pedido'),
     
 ]
 if settings.DEBUG:

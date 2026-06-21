@@ -447,8 +447,24 @@ def agregar_ajax(request, variacion_id):
         
 def eliminar_del_carrito(request, variacion_id):
     carrito = Carrito(request)
-    variacion = get_object_or_404(VariacionProducto, id=variacion_id)
-    carrito.delete(variacion)
+    id_var_str = str(variacion_id)
+    
+    try:
+        # Intentamos buscar la variación en la base de datos
+        variacion = VariacionProducto.objects.get(id=variacion_id)
+        # Si existe, la eliminamos usando el método normal de tu clase Carrito
+        carrito.delete(variacion)
+    except VariacionProducto.DoesNotExist:
+        # ¡Acá está la solución! Si el objeto ya no existe en la DB,
+        # lo removemos directamente de la sesión para limpiar el "fantasma"
+        if 'carrito' in request.session:
+            carrito_sesion = request.session['carrito']
+            if id_var_str in carrito_sesion:
+                del carrito_sesion[id_var_str]
+                request.session['carrito'] = carrito_sesion
+                # Forzamos a Django a guardar la sesión modificada
+                request.session.modified = True
+                
     return redirect('carrito')
 
 def actualizar_carrito_ajax(request, variacion_id):
@@ -794,3 +810,45 @@ def eliminar_producto(request, producto_id):
         producto = get_object_or_404(Producto, id=producto_id)
         producto.delete()
     return redirect('panel_inventario')
+@login_required
+def actualizar_estado_pedido(request, pedido_id):
+    if request.method == 'POST':
+        pedido = get_object_or_404(Pedido, id=pedido_id)
+        nuevo_estado = request.POST.get('nuevo_estado')
+        estado_anterior = pedido.estado
+
+        # Lista de estados válidos en tu modelo (ajustalos si difieren)
+        # Asumo que manejas 'pendiente', 'pagado' y 'cancelado'
+        if nuevo_estado in ['pendiente', 'pagado', 'cancelado']:
+            try:
+                with transaction.atomic():
+                    # CASO 1: El pedido SE CANCELA ahora, pero antes NO estaba cancelado -> DEVOLVER STOCK
+                    if nuevo_estado == 'cancelado' and estado_anterior != 'cancelado':
+                        for item in pedido.items.all():
+                            if item.variacion:  # Verificamos que la variación todavía exista en la DB
+                                item.variacion.stock += item.cantidad
+                                item.variacion.save()
+
+                    # CASO 2: El pedido estaba cancelado y lo vuelven a activar -> RE-DESCONTAR STOCK
+                    elif estado_anterior == 'cancelado' and nuevo_estado != 'cancelado':
+                        # Primero validamos si hay stock suficiente para todos los ítems antes de guardar nada
+                        for item in pedido.items.all():
+                            if item.variacion and item.variacion.stock < item.cantidad:
+                                raise ValueError(f"No hay stock suficiente en la variante {item.variacion} para reactivar el pedido.")
+                        
+                        # Si hay stock para todo, procedemos a descontar
+                        for item in pedido.items.all():
+                            if item.variacion:
+                                item.variacion.stock -= item.cantidad
+                                item.variacion.save()
+
+                    # Guardamos el nuevo estado en el pedido
+                    pedido.estado = nuevo_estado
+                    pedido.save()
+                    
+            except ValueError as e:
+                # Si falló por falta de stock al reactivar, podés manejar un mensaje de error aquí
+                print(f"Error de stock: {e}")
+                # Si usas django.contrib.messages podrías pasar el error al template
+                
+    return redirect('detalle_pedido', pedido_id=pedido_id)

@@ -28,7 +28,6 @@
             </div>
 
             <div class="row g-4">
-                <!-- Datos del cliente -->
                 <div class="col-lg-4">
                     <div class="card border-0 shadow-sm rounded-3 p-3 bg-white h-100">
                         <h5 class="fw-bold text-secondary mb-3" style="font-size: 1rem;">
@@ -45,16 +44,31 @@
                             <strong class="text-dark">Método de pago:</strong>
                             <span class="badge bg-light text-dark border">{{ pedido.get_metodo_pago_display }}</span>
                         </p>
-                        <p class="mb-3">
-                            <strong class="text-dark">Estado:</strong>
+                        <p class="mb-2">
+                            <strong class="text-dark">Estado actual:</strong>
                             {% if pedido.estado == 'pendiente' %}
                                 <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2">Pendiente de Pago</span>
                             {% elif pedido.estado == 'pagado' %}
                                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2">Pagado / En Gestión</span>
+                            {% elif pedido.estado == 'cancelado' %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2">Cancelado</span>
                             {% else %}
                                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2">{{ pedido.get_estado_display }}</span>
                             {% endif %}
                         </p>
+
+                        <form action="{% url 'actualizar_estado_pedido' pedido.id %}" method="POST" class="mt-3 mb-3 pt-3 border-top">
+                            {% csrf_token %}
+                            <label for="nuevo_estado" class="form-label small fw-bold text-secondary mb-1">Cambiar Estado:</label>
+                            <div class="input-group input-group-sm">
+                                <select name="nuevo_estado" id="nuevo_estado" class="form-select" style="font-size: 0.85rem;">
+                                    <option value="pendiente" {% if pedido.estado == 'pendiente' %}selected{% endif %}>Pendiente de Pago</option>
+                                    <option value="pagado" {% if pedido.estado == 'pagado' %}selected{% endif %}>Pagado / En Gestión</option>
+                                    <option value="cancelado" {% if pedido.estado == 'cancelado' %}selected{% endif %}>Cancelar (Devuelve Stock)</option>
+                                </select>
+                                <button type="submit" class="btn btn-primary btn-sm">Actualizar</button>
+                            </div>
+                        </form>
 
                         {% if pedido.whatsapp %}
                         <a href="https://wa.me/{{ pedido.whatsapp }}?text=Hola%20{{ pedido.nombre }},%20te%20contacto%20de%20Waslala%20Shop%20por%20tu%20pedido%20%23{{ pedido.id }}"
@@ -65,7 +79,6 @@
                     </div>
                 </div>
 
-                <!-- Items del pedido -->
                 <div class="col-lg-8">
                     <div class="card border-0 shadow-sm rounded-3">
                         <div class="card-body p-0">
