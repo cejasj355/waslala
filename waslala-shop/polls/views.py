@@ -641,14 +641,14 @@ def editar_producto_unificado(request, producto_id):
 
         try:
             with transaction.atomic():
-                # 2. Respaldar datos e imágenes de los colores previos antes de borrarlos
-                # Esto nos permite saber si un color ya tenía fotos asignadas en el servidor
+                # 2. MODIFICADO: Respaldar las RUTAS en texto (.name) en lugar de los objetos Django completos
                 colores_viejos_dict = {}
                 for col_viejo in producto.colores.all():
-                    # Guardamos las imágenes adicionales indexadas por el ID o nombre del color si fuesen necesarios
-                    colores_viejos_dict[col_viejo.color.strip().upper()] = {
-                        'imagen_principal': col_viejo.imagen_principal,
-                        'imagenes_adicionales': list(col_viejo.imagenes_adicionales.all())
+                    nombre_limpio = col_viejo.color.strip().upper()
+                    colores_viejos_dict[nombre_limpio] = {
+                        # Guardamos el string de la ruta para que no le afecte el delete()
+                        'imagen_principal_path': col_viejo.imagen_principal.name if col_viejo.imagen_principal else None,
+                        'imagenes_adicionales_paths': [img.imagen.name for img in col_viejo.imagenes_adicionales.all()]
                     }
 
                 # 3. Actualizar los datos del Producto Padre
@@ -687,12 +687,9 @@ def editar_producto_unificado(request, producto_id):
                         foto_principal = archivos_imagenes.pop(0)
                         imagenes_extra_a_crear = archivos_imagenes
                     else:
-                        # ¡CLAVE! Si NO subió archivos nuevos, heredamos las fotos que ya tenía este color
+                        # MODIFICADO: Si no subió archivos, heredamos la RUTA en texto del archivo existente
                         if nombre_color in colores_viejos_dict:
-                            foto_principal = colores_viejos_dict[nombre_color]['imagen_principal']
-                            # Nota: Para las adicionales, al haber borrado la relación directa con delete(),
-                            # debemos duplicar o re-vincular los archivos apuntando al nuevo color.
-                            # Para simplificar el manejo de archivos en esta estrategia, heredamos solo los archivos.
+                            foto_principal = colores_viejos_dict[nombre_color]['imagen_principal_path']
 
                     # Crear el nuevo contenedor de color
                     prod_color = ProductoColor.objects.create(
@@ -710,12 +707,12 @@ def editar_producto_unificado(request, producto_id):
                                 orden=orden_index + 1
                             )
                     else:
-                        # Si conservamos el color viejo y tenía imágenes adicionales, las volvemos a asociar
+                        # MODIFICADO: Si conservamos el color viejo y tenía adicionales, re-asociamos usando las rutas de texto
                         if nombre_color in colores_viejos_dict:
-                            for orden_index, img_vieja in enumerate(colores_viejos_dict[nombre_color]['imagenes_adicionales']):
+                            for orden_index, img_path in enumerate(colores_viejos_dict[nombre_color]['imagenes_adicionales_paths']):
                                 ImagenProducto.objects.create(
                                     producto_color=prod_color,
-                                    imagen=img_vieja.imagen, # Reutiliza el mismo archivo en Media
+                                    imagen=img_path, # Django asigna el archivo existente basándose en esta ruta string
                                     orden=orden_index + 1
                                 )
 
