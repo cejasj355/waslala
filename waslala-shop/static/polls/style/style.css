@@ -791,11 +791,29 @@ div .form-login {
 
 /* En pantallas táctiles pequeñas podemos ocultar los botones si queremos, 
    ya que el usuario desliza naturalmente con el dedo */
+.whatsapp {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  z-index: 1000;
+}
+
 @media (max-width: 600px) {
   .nav-btn {
     display: none;
   }
+  .whatsapp {
+    position: fixed;
+    bottom: 12px;
+    right: 12px;
+    z-index: 1000;
+    scale: 0.9;
+  }
 }
+.whatsapp:hover {
+  scale: 1.1;
+}
+
 .card-a {
   text-decoration: none;
   color: #000;

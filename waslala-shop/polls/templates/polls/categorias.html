@@ -4,7 +4,7 @@
 {% block content %}
 <div class="container-fluid">
     <div class="row">
-        
+
         <div class="col-md-3 col-lg-2 px-0 sidebar d-none d-md-block">
             <div class="sidebar-header"><i class="bi bi-bag-heart-fill text-danger me-1"></i> Dashboard</div>
             <div class="seccion-label">Herramientas</div>
@@ -22,12 +22,19 @@
             <div class="row g-4">
                 <div class="col-lg-4">
                     <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
-                        <h5 class="fw-bold text-secondary mb-3" style="font-size: 1rem;"><i class="bi bi-plus-circle-fill text-primary me-1"></i> Nueva Categoría</h5>
-                        <form method="POST" action="/sistema/categorias/guardar/">
+                        <h5 class="fw-bold text-secondary mb-3" style="font-size: 1rem;"><i
+                                class="bi bi-plus-circle-fill text-primary me-1"></i> Nueva Categoría</h5>
+                        <form method="POST" action="/sistema/categorias/guardar/" enctype="multipart/form-data">
                             {% csrf_token %}
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-muted">Nombre de la Categoría</label>
-                                <input type="text" name="nombre" class="form-control" placeholder="Ej: Invierno / Accesorios" required>
+                                <input type="text" name="nombre" class="form-control"
+                                    placeholder="Ej: Invierno / Accesorios" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="formFile" class="form-label small fw-bold text-muted">Selecciona una
+                                    imagen</label>
+                                <input class="form-control" type="file" accept="image/*" id="formFile" name="imagen">
                             </div>
                             <button type="submit" class="btn btn-primary btn-sm w-100 py-2 fw-bold">
                                 <i class="bi bi-check-lg"></i> Crear Categoría
@@ -54,18 +61,26 @@
                                             <td class="ps-3 fw-bold text-dark">{{ cat.nombre }}</td>
                                             <td class="text-muted"><code>/{{ cat.slug }}/</code></td>
                                             <td class="text-end pe-3">
-                                                <form method="POST" action="/sistema/categorias/eliminar/{{ cat.id }}/" style="display:inline;" onsubmit="return confirm('¿Seguro deseas eliminar esta categoría?');">
-                                                {% csrf_token %}
-                                                    <div class="btn-config">
-                                                        <button type="button" class="btn btn-primary btn-sm"
-                                                            data-bs-toggle="modal" data-bs-target="#modalEditarCategoria"
-                                                            data-id="{{ cat.id }}" data-nombre="{{ cat.nombre }}">
-                                                            Editar
-                                                        </button>
-                                                        <button type="submit" class="btn btn-secondary btn-sm">Eliminar</button>
-                                                    </div>
-                                                    
-                                                </form>
+                                                <div class="btn-config">
+                                                    <button type="button" class="btn btn-primary btn-sm"
+                                                        data-bs-toggle="modal" data-bs-target="#modalEditarCategoria"
+                                                        data-id="{{ cat.id }}" data-nombre="{{ cat.nombre }}"
+                                                        data-bloqueada="{% if cat.nombre == 'ACCESORIOS' %}true{% else %}false{% endif %}"
+                                                        data-imagen="{% if cat.imagen %}{{ cat.imagen.url }}{% endif %}">
+                                                        Editar
+                                                    </button>
+
+                                                    {% if cat.nombre != 'ACCESORIOS' %}
+                                                    <form method="POST"
+                                                        action="/sistema/categorias/eliminar/{{ cat.id }}/"
+                                                        style="display:inline;"
+                                                        onsubmit="return confirm('¿Seguro deseas eliminar esta categoría?');">
+                                                        {% csrf_token %}
+                                                        <button type="submit"
+                                                            class="btn btn-secondary btn-sm">Eliminar</button>
+                                                    </form>
+                                                    {% endif %}
+                                                </div>
                                             </td>
                                         </tr>
                                         {% empty %}
@@ -81,7 +96,8 @@
                         </div>
                     </div>
                 </div>
-            </div> </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -89,18 +105,36 @@
 <div class="modal fade" id="modalEditarCategoria" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="formEditarCategoria" method="POST" action="">
+            <form id="formEditarCategoria" method="POST" action="" enctype="multipart/form-data">
                 {% csrf_token %}
+
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold">Editar Categoría</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
+
                 <div class="modal-body">
-                    <label class="form-label small fw-bold text-muted">Nombre de la Categoría</label>
-                    <input type="text" name="nombre" id="inputEditarNombre" class="form-control" required>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Nombre de la Categoría</label>
+                        <input type="text" name="nombre" id="inputEditarNombre" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3 text-center d-none" id="contenedorImagenActual">
+                        <label class="form-label d-block small fw-bold text-muted text-start">Imagen Actual</label>
+                        <img id="imgPrevisualizacion" src="" alt="Imagen actual" class="img-thumbnail"
+                            style="max-height: 120px; object-fit: cover;">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="inputEditarImagen" class="form-label small fw-bold text-muted">Selecciona una nueva
+                            imagen (opcional)</label>
+                        <input class="form-control" type="file" accept="image/*" id="inputEditarImagen" name="imagen">
+                    </div>
                 </div>
+
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                        data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm fw-bold">
                         <i class="bi bi-check-lg"></i> Guardar Cambios
                     </button>
@@ -111,15 +145,33 @@
 </div>
 
 <script>
-    // Cuando se abre el modal, lo precargamos con los datos de la categoría clickeada
     const modalEditarCategoria = document.getElementById('modalEditarCategoria');
     modalEditarCategoria.addEventListener('show.bs.modal', function (event) {
         const boton = event.relatedTarget;
         const categoriaId = boton.getAttribute('data-id');
         const nombreActual = boton.getAttribute('data-nombre');
 
+        // REQUISITO: Debes agregar data-imagen="{{ cat.imagen.url }}" a tu botón que abre el modal
+        const imagenActualUrl = boton.getAttribute('data-imagen');
+
+        // Limpiar el input de archivo por si quedó algo seleccionado de antes
+        document.getElementById('inputEditarImagen').value = '';
+
+        // Rellenar datos básicos
         document.getElementById('inputEditarNombre').value = nombreActual;
         document.getElementById('formEditarCategoria').action = `/sistema/categorias/editar/${categoriaId}/`;
+
+        // Lógica de previsualización de la imagen actual
+        const contenedorImg = document.getElementById('contenedorImagenActual');
+        const imgTag = document.getElementById('imgPrevisualizacion');
+
+        if (imagenActualUrl && imagenActualUrl !== 'None' && imagenActualUrl !== '') {
+            imgTag.src = imagenActualUrl;
+            contenedorImg.classList.remove('d-none'); // Muestra la imagen
+        } else {
+            imgTag.src = '';
+            contenedorImg.classList.add('d-none');    // Oculta el contenedor si no hay imagen
+        }
     });
 </script>
 {% endblock %}

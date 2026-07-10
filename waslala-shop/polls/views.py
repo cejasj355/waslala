@@ -21,7 +21,9 @@ import hashlib
 from django.http import HttpResponse
 
 def index(request):
-    return render(request, 'polls/index.html')
+    categorias = Categoria.objects.all()
+
+    return render(request, 'polls/index.html', {'categorias':categorias})
 
 # polls/views.py
 
@@ -767,13 +769,14 @@ def guardar_categoria(request):
     """ Procesa el formulario para crear una nueva categoría """
     if request.method == 'POST':
         nombre_cat = request.POST.get('nombre', '').strip()
+        imagen_cat = request.FILES.get('imagen')
         if nombre_cat:
             # Creamos el slug automáticamente a partir del nombre
             slug_cat = django_slugify(nombre_cat)
             
             # Control anti-duplicados por seguridad
             if not Categoria.objects.filter(slug=slug_cat).exists():
-                Categoria.objects.create(nombre=nombre_cat, slug=slug_cat)
+                Categoria.objects.create(nombre=nombre_cat, slug=slug_cat, imagen=imagen_cat)
                 
     return redirect('panel_categorias')
 
@@ -789,6 +792,8 @@ def editar_categoria(request, categoria_id):
             if not Categoria.objects.exclude(id=categoria.id).filter(slug=slug_cat).exists():
                 categoria.nombre = nombre_cat
                 categoria.slug = slug_cat
+                if 'imagen' in request.FILES:
+                    categoria.imagen = request.FILES['imagen']
                 categoria.save()
     return redirect('panel_categorias')
 

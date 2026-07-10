@@ -4,14 +4,14 @@
 {% block content %}
 <div class="container mt-5 mb-5">
     <div class="row g-5">
-        <!-- Resumen de la compra (Se ve primero en móviles) -->
+        
         <div class="col-md-5 col-lg-4 order-md-last">
             <h4 class="d-flex justify-content-between align-items-center mb-3">
                 <span class="text-primary">Tu pedido</span>
                 <span class="badge bg-primary rounded-pill">{{ cantidad_total }}</span>
             </h4>
             <ul class="list-group mb-3">
-                {% for id, item in carrito.items %}
+                {% for id, item in request.session.carrito.items %}
                 <li class="list-group-item d-flex justify-content-between lh-sm">
                     <div class="d-flex flex-column">
                         <h6 class="my-0 fw-bold text-dark">{{ item.nombre }}</h6>
@@ -28,6 +28,12 @@
                         <small>Córdoba Capital</small>
                     </div>
                     <span class="text-success">Gratis</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between bg-light">
+                    <div class="text-success">
+                        <h6 class="my-0">Envíos fuera de Córdoba Capital</h6>
+                    </div>
+                    <span class="text-success">Coordinar con el vendedor</span>
                 </li>
 
                 {% if carrito %}
@@ -63,8 +69,8 @@
                         <input type="tel" name="whatsapp" class="form-control" placeholder="351..." required>
                     </div>
                     <div class="col-12">
-                        <label class="form-label">Dirección / Localidad</label>
-                        <input type="text" name="direccion" class="form-control" placeholder="Calle 123, B° Centro"
+                        <label class="form-label">Dirección/ N° Departamento/ Localidad</label>
+                        <input type="text" name="direccion" class="form-control" placeholder="Calle 123, 2 A, Córdoba"
                             required>
                     </div>
 

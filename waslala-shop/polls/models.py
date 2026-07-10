@@ -6,6 +6,7 @@ import uuid
 class Categoria(models.Model):
     nombre = models.CharField(max_length=100)
     slug = models.SlugField(max_length=100, unique=True)
+    imagen = models.ImageField(upload_to='categorias/', null=True, blank=True)
 
     class Meta:
         verbose_name_plural = 'Categorias'

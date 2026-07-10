@@ -61,51 +61,23 @@
                 <button class="nav-btn next-btn" id="nextBtn" aria-label="Siguiente">&#10095;</button>
 
                 <div class="carousel" id="shoeCarousel">
-                    <a href="#running" class="card">
-                        <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500"
-                            alt="Zapatillas Running">
-                        <h3>Zapatillas</h3>
-                        <p>Supera tus límites</p>
-                    </a>
+                    {% for i in categorias %}
+                        {% if i.slug == 'accesorios' %}
+                            <a href="{% url 'accesorios' %}" class="card">
+                        {% else %}
+                        <a href="{% url 'catalogo' %}?categoria={{ i.slug }}" class="card">
+                        {% endif %}
+                        
+                            {% if i.imagen %}
+                            <img src="{{ i.imagen.url }}" alt="{{ i.nombre }}">
+                            <p>{{ i.imagen.url }}</p>
+                            {% else %}
+                            <p>No hay imagen cargada</p>
+                            {% endif %}
 
-                    <a href="#urbanas" class="card">
-                        <img src="https://images.unsplash.com/photo-1549298916-b41d501d3772?w=500"
-                            alt="Zapatillas Urbanas">
-                        <h3>Borcegos</h3>
-                        <p>Estilo para el día a día</p>
-                    </a>
-
-                    <a href="#formales" class="card">
-                        <img src="https://images.unsplash.com/photo-1533867617858-e7b97e060509?w=500"
-                            alt="Zapatos Formales">
-                        <h3>Texanas</h3>
-                        <p>Elegancia en cada paso</p>
-                    </a>
-
-                    <a href="#botas" class="card">
-                        <img src="https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=500" alt="Botas">
-                        <h3>Botas</h3>
-                        <p>Resistencia y aventura</p>
-                    </a>
-
-                    <a href="#sandalias" class="card">
-                        <img src="https://images.unsplash.com/photo-1603487742131-4160ec999306?w=500" alt="Sandalias">
-                        <h3>Pantuflas</h3>
-                        <p>Frescura y comodidad</p>
-                    </a>
-
-                    <a href="#deportivas" class="card">
-                        <img src="https://images.unsplash.com/photo-1514989940723-e8e51635b782?w=500"
-                            alt="Botines Deportivos">
-                        <h3>Accesorios</h3>
-                        <p>Máximo rendimiento</p>
-                    </a>
-                    <a href="#deportivas" class="card">
-                        <img src="https://images.unsplash.com/photo-1514989940723-e8e51635b782?w=500"
-                            alt="Botines Deportivos">
-                        <h3>Accesorios</h3>
-                        <p>Máximo rendimiento</p>
-                    </a>
+                            <h3>{{ i.nombre }}</h3>
+                        </a>
+                        {% endfor %}
                 </div>
             </div>
 
@@ -120,7 +92,7 @@
 <section class="bg-light text-dark py-5 border-top">
     <div class="container">
         <div class="row g-4 text-center text-md-start">
-            
+
             <div class="col-md-4">
                 <div class="d-flex flex-column flex-md-row align-items-center align-items-md-start">
                     <span class="material-symbols-outlined text-dark mb-2 mb-md-0 me-md-3" style="font-size: 2.5rem;">
@@ -128,7 +100,8 @@
                     </span>
                     <div>
                         <h5 class="fw-bold mb-1">Envíos a todo el país</h5>
-                        <p class="text-muted small mb-0">Llegamos a cada rincón de Argentina. Recibí tu pedido en tu casa o en la sucursal de correo más cercana.</p>
+                        <p class="text-muted small mb-0">Llegamos a cada rincón de Argentina. Recibí tu pedido en tu
+                            casa o en la sucursal de correo más cercana.</p>
                     </div>
                 </div>
             </div>
@@ -155,7 +128,8 @@
                     </span>
                     <div>
                         <h5 class="fw-bold mb-1">Cambios garantizados</h5>
-                        <p class="text-muted small mb-0">¿El talle no era el correcto o no te convenció? No te preocupes, tenés hasta 15 días para realizar tu cambio sin vueltas.</p>
+                        <p class="text-muted small mb-0">¿El talle no era el correcto o no te convenció? No te
+                            preocupes, tenés hasta 15 días para realizar tu cambio sin vueltas.</p>
                     </div>
                 </div>
             </div>
@@ -165,33 +139,33 @@
 </section>
 <script>
     const carousel = document.getElementById('shoeCarousel');
-const prevBtn = document.getElementById('prevBtn');
-const nextBtn = document.getElementById('nextBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
 
-// Calculamos cuánto scroll avanzar (el ancho de una tarjeta + el espacio/gap)
-function getScrollAmount() {
-  const card = carousel.querySelector('.card');
-  const cardWidth = card.getBoundingClientRect().width;
-  // Tomamos el 'gap' del CSS (20px), si cambias el gap en CSS, cámbialo aquí también
-  const gap = 20; 
-  return cardWidth + gap;
-}
+    // Calculamos cuánto scroll avanzar (el ancho de una tarjeta + el espacio/gap)
+    function getScrollAmount() {
+        const card = carousel.querySelector('.card');
+        const cardWidth = card.getBoundingClientRect().width;
+        // Tomamos el 'gap' del CSS (20px), si cambias el gap en CSS, cámbialo aquí también
+        const gap = 20;
+        return cardWidth + gap;
+    }
 
-// Evento para el botón Siguiente
-nextBtn.addEventListener('click', () => {
-  carousel.scrollBy({
-    left: getScrollAmount(),
-    behavior: 'smooth'
-  });
-});
+    // Evento para el botón Siguiente
+    nextBtn.addEventListener('click', () => {
+        carousel.scrollBy({
+            left: getScrollAmount(),
+            behavior: 'smooth'
+        });
+    });
 
-// Evento para el botón Anterior
-prevBtn.addEventListener('click', () => {
-  carousel.scrollBy({
-    left: -getScrollAmount(),
-    behavior: 'smooth'
-  });
-});
+    // Evento para el botón Anterior
+    prevBtn.addEventListener('click', () => {
+        carousel.scrollBy({
+            left: -getScrollAmount(),
+            behavior: 'smooth'
+        });
+    });
 </script>
 
 {% endblock %}
