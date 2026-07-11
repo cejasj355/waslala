@@ -277,13 +277,13 @@ def checkout(request):
                 preference_data = {
                     "items": items_mp,
                     "back_urls": {
-                        "success": f"https://waslalashoes.com.ar/pedido-exito/?pedido_id={pedido.id}",
-                        "failure": f"https://waslalashoes.com.ar/pedido-cancelado/?pedido_id={pedido.id}",
-                        "pending": f"https://waslalashoes.com.ar/pedido-pendiente/?pedido_id={pedido.id}"
+                        "success": f"https://www.waslalashoes.com.ar/pedido-exito/?pedido_id={pedido.id}",
+                        "failure": f"https://www.waslalashoes.com.ar/pedido-cancelado/?pedido_id={pedido.id}",
+                        "pending": f"https://www.waslalashoes.com.ar/pedido-pendiente/?pedido_id={pedido.id}"
                     },
                     "auto_return": "approved",
                     "external_reference": str(pedido.id),
-                    "notification_url": "https://paocejas.pythonanywhere.com/webhook-mp/"
+                    "notification_url": "https://www.waslalashoes.com.ar/webhook-mp/"
                 }
 
                 # Creamos la preferencia en la plataforma de Mercado Pago
