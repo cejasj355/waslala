@@ -13,6 +13,12 @@ class Categoria(models.Model):
 
     def __str__(self):
         return self.nombre
+    
+class Descuento(models.Model):
+    codigo = models.CharField(max_length=100)
+    porcentaje = models.DecimalField(max_digits=5, decimal_places=0)
+    def __str__(self):
+        return self.codigo
 
 
 class Producto(models.Model):

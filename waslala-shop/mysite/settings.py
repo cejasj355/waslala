@@ -41,6 +41,7 @@ MERCADO_PAGO_WEBHOOK_SECRET = env('MERCADO_PAGO_WEBHOOK_SECRET')
 
 
 ALLOWED_HOSTS = [
+    'www.waslalashoes.com.ar',
     'waslalashoes.com.ar',
     'paocejas.pythonanywhere.com', 
     '127.0.0.1', 
