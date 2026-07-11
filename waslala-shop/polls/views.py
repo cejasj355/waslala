@@ -277,9 +277,9 @@ def checkout(request):
                 preference_data = {
                     "items": items_mp,
                     "back_urls": {
-                        "success": f"https://paocejas.pythonanywhere.com/pedido-exito/?pedido_id={pedido.id}",
-                        "failure": f"https://paocejas.pythonanywhere.com/pedido-cancelado/?pedido_id={pedido.id}",
-                        "pending": f"https://paocejas.pythonanywhere.com/pedido-pendiente/?pedido_id={pedido.id}"
+                        "success": f"https://waslalashoes.com.ar/pedido-exito/?pedido_id={pedido.id}",
+                        "failure": f"https://waslalashoes.com.ar/pedido-cancelado/?pedido_id={pedido.id}",
+                        "pending": f"https://waslalashoes.com.ar/pedido-pendiente/?pedido_id={pedido.id}"
                     },
                     "auto_return": "approved",
                     "external_reference": str(pedido.id),
