@@ -1,6 +1,8 @@
 from django.db import models
+from django.utils import timezone
 import os
 import uuid
+
 
 # Create your models here.
 class Categoria(models.Model):
@@ -16,7 +18,7 @@ class Categoria(models.Model):
     
 class Descuento(models.Model):
     codigo = models.CharField(max_length=100)
-    porcentaje = models.DecimalField(max_digits=5, decimal_places=0)
+    porcentaje = models.DecimalField(max_digits=5, decimal_places=0) 
     def __str__(self):
         return self.codigo
 

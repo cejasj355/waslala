@@ -940,3 +940,78 @@ div .form-login {
     margin: 0.2rem 0.2rem;
 }
 
+@media (max-width: 768px) {
+    /* 1. Ocultar el encabezado nativo de la tabla */
+    .table-carrito thead {
+        display: none;
+    }
+
+    /* 2. Convertir la estructura en bloques apilables */
+    .table-carrito, 
+    .table-carrito tbody, 
+    .table-carrito tr, 
+    .table-carrito td {
+        display: block;
+        width: 100%;
+    }
+
+    /* 3. Contenedor de cada producto (estilo tarjeta) */
+    .table-carrito tr {
+        margin-bottom: 1.5rem;
+        border: 1px solid #dee2e6;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        background-color: #fff;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.05);
+    }
+
+    /* 4. Estilo general para las filas de datos interno */
+    .table-carrito td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border: none !important;
+        border-bottom: 1px solid #f8f9fa !important;
+        padding: 0.75rem 0;
+        text-align: right;
+    }
+
+    .table-carrito td:last-child {
+        border-bottom: none !important;
+    }
+
+    /* 5. Inyección de los títulos a la izquierda (Cantidad, Precio, etc.) */
+    .table-carrito td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        color: #6c757d;
+        text-align: left;
+    }
+
+    /* 6. FIJACIÓN DE ALINEACIÓN: Bloque del Producto (Foto + Nombre + Variantes) */
+    .table-carrito td[data-label="Producto"] {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        padding-bottom: 1rem;
+        width: 100%;
+    }
+    
+    /* Forzar que el flex de Bootstrap no rompa la estructura horizontal en mobile */
+    .table-carrito td[data-label="Producto"] .d-flex {
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+    }
+
+    /* Ocultar el data-label "Producto" para que no interfiera con el diseño */
+    .table-carrito td[data-label="Producto"]::before {
+        display: none !important; 
+    }
+}

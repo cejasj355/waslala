@@ -7,7 +7,7 @@
     <h2 class="mb-4 fw-bold text-uppercase tracking-widest">Tu Carrito de Waslala</h2>
 
     <div class="table-responsive">
-        <table class="table align-middle">
+        <table class="table align-middle table-carrito">
             <thead class="table-light text-uppercase small tracking-wider">
                 <tr>
                     <th>Producto</th>
@@ -20,7 +20,7 @@
             <tbody>
                 {% for key, item in request.session.carrito.items %}
                 <tr>
-                    <td>
+                    <td data-label="Producto">
                         <div class="d-flex align-items-center">
                             <img src="{{ item.imagen }}" class="img-thumbnail me-3 shadow-sm"
                                 style="width: 90px; height: 90px; object-fit: cover;">
@@ -33,19 +33,24 @@
                             </div>
                         </div>
                     </td>
-                    <td>
-                        <div class="d-flex align-items-center">
+
+                    <td data-label="Cantidad">
+                        <div class="d-flex align-items-center justify-content-end">
                             <input type="number" value="{{ item.cantidad }}"
                                 class="form-control text-center input-cantidad-carrito" data-variacion-id="{{ key }}"
                                 min="1" style="width: 70px; height: 40px;">
                         </div>
                     </td>
-                    <td data-precio-unitario="{{ item.precio }}">${{ item.precio }}</td>
 
-                    <td>
-                        <span class="fw-bold text-dark subtotal-producto" id="subtotal-{{ key }}">$ {{ item.total}}</span>
+                    <td data-label="Precio" data-precio-unitario="{{ item.precio }}">
+                        ${{ item.precio }}
                     </td>
-                    <td>
+
+                    <td data-label="Subtotal">
+                        <span class="fw-bold text-dark subtotal-producto" id="subtotal-{{ key }}">$ {{ item.total }}</span>
+                    </td>
+
+                    <td data-label="Acción">
                         <a href="{% url 'eliminar_del_carrito' item.id %}"
                             class="btn btn-outline-danger btn-sm rounded-circle p-2 d-inline-flex align-items-center justify-content-center"
                             style="width: 35px; height: 35px;">
@@ -55,7 +60,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="text-center py-5">
+                    <td colspan="5" class="text-center py-5 border-0">
                         <span class="material-symbols-outlined text-muted mb-3 d-block"
                             style="font-size: 3rem;">shopping_bag</span>
                         <p class="text-muted fs-5 mb-3">Tu carrito de Waslala está vacío por el momento.</p>
@@ -90,71 +95,71 @@
     {% endif %}
 </div>
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    const inputsCantidad = document.querySelectorAll('.input-cantidad-carrito');
+    document.addEventListener("DOMContentLoaded", function () {
+        const inputsCantidad = document.querySelectorAll('.input-cantidad-carrito');
 
-    inputsCantidad.forEach(input => {
-        // Escuchamos 'input' en vez de 'change' para que responda inmediatamente al hacer click en las flechitas
-        input.addEventListener('input', function () {
-            const variacionId = this.getAttribute('data-variacion-id');
-            const nuevaCantidad = parseInt(this.value);
+        inputsCantidad.forEach(input => {
+            // Escuchamos 'input' en vez de 'change' para que responda inmediatamente al hacer click en las flechitas
+            input.addEventListener('input', function () {
+                const variacionId = this.getAttribute('data-variacion-id');
+                const nuevaCantidad = parseInt(this.value);
 
-            // Si el usuario borra el número o pone algo menor a 1, no enviamos nada inválido al backend
-            if (nuevaCantidad < 1 || isNaN(nuevaCantidad)) {
-                return; 
-            }
-
-            // Petición al backend de Django
-            fetch(`/carrito/actualizar/${variacionId}/?cantidad=${nuevaCantidad}`, {
-                method: 'GET',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            })
-            .then(response => {
-                if (!response.ok) {
-                    // Si hay error de stock (400), extraemos el JSON para tirarle el alert
-                    return response.json().then(err => { throw err; });
+                // Si el usuario borra el número o pone algo menor a 1, no enviamos nada inválido al backend
+                if (nuevaCantidad < 1 || isNaN(nuevaCantidad)) {
+                    return;
                 }
-                return response.json();
-            })
-            .then(data => {
-                if (data.success) {
-                    // 1. Actualizamos el contador del Navbar
-                    const contador = document.getElementById('cart-counter');
-                    if (contador) contador.innerText = data.cart_count;
 
-                    // 2. Actualizamos el Subtotal de ESTE producto en la tabla con formato de moneda
-                    const subtotalElemento = document.getElementById(`subtotal-${variacionId}`);
-                    if (subtotalElemento) {
-                        subtotalElemento.innerText = `$${formatearMoneda(data.nuevo_subtotal)}`;
-                    }
+                // Petición al backend de Django
+                fetch(`/carrito/actualizar/${variacionId}/?cantidad=${nuevaCantidad}`, {
+                    method: 'GET',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                    .then(response => {
+                        if (!response.ok) {
+                            // Si hay error de stock (400), extraemos el JSON para tirarle el alert
+                            return response.json().then(err => { throw err; });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            // 1. Actualizamos el contador del Navbar
+                            const contador = document.getElementById('cart-counter');
+                            if (contador) contador.innerText = data.cart_count;
 
-                    // 3. Actualizamos el Total General de la compra
-                    const totalGeneralElemento = document.getElementById('total-general-carrito');
-                    if (totalGeneralElemento) {
-                        totalGeneralElemento.innerText = `$${formatearMoneda(data.nuevo_total_general)}`;
-                    }
-                }
-            })
-            .catch(error => {
-                console.error("Error:", error);
-                if (error.error) {
-                    alert(error.error);
-                    // Si el backend nos dice cuál era el stock máximo, reseteamos el input a ese tope
-                    if (error.stock_disponible) {
-                        this.value = error.stock_disponible;
-                    }
-                }
+                            // 2. Actualizamos el Subtotal de ESTE producto en la tabla con formato de moneda
+                            const subtotalElemento = document.getElementById(`subtotal-${variacionId}`);
+                            if (subtotalElemento) {
+                                subtotalElemento.innerText = `$${formatearMoneda(data.nuevo_subtotal)}`;
+                            }
+
+                            // 3. Actualizamos el Total General de la compra
+                            const totalGeneralElemento = document.getElementById('total-general-carrito');
+                            if (totalGeneralElemento) {
+                                totalGeneralElemento.innerText = `$${formatearMoneda(data.nuevo_total_general)}`;
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error("Error:", error);
+                        if (error.error) {
+                            alert(error.error);
+                            // Si el backend nos dice cuál era el stock máximo, reseteamos el input a ese tope
+                            if (error.stock_disponible) {
+                                this.value = error.stock_disponible;
+                            }
+                        }
+                    });
             });
         });
-    });
 
-    // Función auxiliar para formatear los números idéntico a cómo lo hace Django (ej: 125000 -> 125.000)
-    function formatearMoneda(valor) {
-        return Number(valor).toLocaleString('es-AR', {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0
-        });
-    }
-});
+        // Función auxiliar para formatear los números idéntico a cómo lo hace Django (ej: 125000 -> 125.000)
+        function formatearMoneda(valor) {
+            return Number(valor).toLocaleString('es-AR', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            });
+        }
+    });
 </script>
 {% endblock %}
