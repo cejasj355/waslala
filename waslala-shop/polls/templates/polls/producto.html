@@ -62,7 +62,7 @@
                     <div class="col-3 wrapper-talle color-filter-{{ color_obj.id }}" style="display: none;">
                         <button type="button"
                             class="btn btn-outline-dark w-100 btn-talle {% if var.stock == 0 %}disabled{% endif %}"
-                            data-variacion-id="{{ var.id }}" data-stock="{{ var.stock }}">
+                            data-variacion-id="{{ var.id }}" data-stock="{{ var.stock }}" {% if var.stock == 0 %} style="background-color: grey;"{% endif %}>
                             {{ var.talle }}
                         </button>
                     </div>
