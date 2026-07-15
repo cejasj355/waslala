@@ -107,6 +107,19 @@ def pedido_error_mp(request):
     """
     # En este caso NO limpiamos el carrito, para que el usuario pueda
     # volver a intentar el checkout con otra tarjeta sin perder lo que eligió.
+
+    # Respaldo por si el webhook todavía no procesó el rechazo: si el pedido
+    # sigue "pendiente" (nunca se confirmó el pago), lo eliminamos acá también
+    # para que no quede generado ni visible en pedidos/ventas.
+    pedido_id = request.GET.get('pedido_id')
+    if pedido_id:
+        try:
+            pedido = Pedido.objects.get(id=int(pedido_id), metodo_pago='mercadopago')
+            if pedido.estado != 'pagado':
+                pedido.delete()
+        except (Pedido.DoesNotExist, ValueError):
+            pass
+
     return render(request, 'polls/pedido_error.html')
 
 
@@ -244,12 +257,17 @@ def checkout(request):
                 for item_id, item in carrito.carrito.items():
                     variacion = get_object_or_404(VariacionProducto, id=int(item_id))
                     
-                    # Validación y descuento de stock físico
+                    # Validación de stock físico (siempre se valida, sin importar el método de pago)
                     if variacion.stock < item['cantidad']:
                         raise ValueError(f"Stock insuficiente para {item['nombre']} (Talle: {variacion.talle.talle})")
-                    
-                    variacion.stock -= item['cantidad']
-                    variacion.save()
+
+                    # IMPORTANTE: el descuento real de stock para Mercado Pago se hace
+                    # recién en el webhook, cuando el pago quede efectivamente "approved".
+                    # Para pagos en efectivo/transferencia (confirmación manual), se descuenta
+                    # al momento de generar el pedido, como antes.
+                    if metodo_pago != 'mercadopago':
+                        variacion.stock -= item['cantidad']
+                        variacion.save()
 
                     ItemPedido.objects.create(
                         pedido=pedido,
@@ -385,31 +403,46 @@ def webhook_mercadopago(request):
             resultado_pago = sdk.payment().get(id_pago)
             info_pago = resultado_pago.get("response")
             
-            if info_pago and info_pago.get("status") == "approved":
+            estado_pago = info_pago.get("status") if info_pago else None
+            pedido_id = info_pago.get("external_reference") if info_pago else None
+
+            if estado_pago == "approved":
                 # Rescatamos el ID de nuestro pedido guardado en la referencia externa
-                pedido_id = info_pago.get("external_reference")
-                
                 try:
                     pedido = Pedido.objects.get(id=pedido_id)
                     
                     # Si el pedido no fue marcado como pagado todavía (evita duplicar acciones)
                     if pedido.estado != 'pagado':
-                        pedido.estado = 'pagado'
-                        pedido.save()
-                        
-                        # Descontamos stock real de cada variación comprada en la tienda
-                        for item in pedido.items.all():
-                            variacion = item.variacion
-                            if variacion.stock >= item.cantidad:
-                                variacion.stock -= item.cantidad
-                                variacion.save()
+                        with transaction.atomic():
+                            # Descontamos stock real de cada variación comprada en la tienda
+                            # (recién ahora, porque el pago ya impactó y fue aprobado)
+                            for item in pedido.items.all():
+                                variacion = item.variacion
+                                if variacion and variacion.stock >= item.cantidad:
+                                    variacion.stock -= item.cantidad
+                                    variacion.save()
+
+                            pedido.estado = 'pagado'
+                            pedido.save()
                         
                         # DISPARAMOS EL COMBO DE ALERTAS AUTOMÁTICAS (Mail + Celular)
                         enviar_notificaciones_pedido(pedido)
                         
                 except Pedido.DoesNotExist:
                     return HttpResponse(status=404)
-                    
+
+            elif estado_pago in ("rejected", "cancelled"):
+                # El pago fue rechazado o cancelado: el pedido NO debe quedar generado
+                # ni aparecer en la sección de pedidos/ventas. Como todavía no se
+                # descontó stock (eso solo pasa si el pago queda "approved"),
+                # es seguro eliminarlo directamente.
+                try:
+                    pedido = Pedido.objects.get(id=pedido_id)
+                    if pedido.estado != 'pagado':
+                        pedido.delete()
+                except Pedido.DoesNotExist:
+                    pass
+
         return HttpResponse(status=200) # Le respondemos 200 a MP para indicarle que recibimos el aviso
     return HttpResponse(status=400)
 
