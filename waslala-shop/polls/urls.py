@@ -10,6 +10,7 @@ urlpatterns = [
     path('login/', views.login, name='login'),
     path('carrito/', views.carrito, name='carrito'),
     path('checkout/', views.checkout, name='checkout'),
+    path('checkout/aplicar-codigo/', views.aplicar_codigo_descuento_ajax, name='aplicar_codigo_descuento_ajax'),
     path('agregar/<int:variacion_id>/', views.agregar_ajax, name='agregar_ajax'),
     path('eliminar/<int:variacion_id>/', views.eliminar_del_carrito, name='eliminar_del_carrito'),
     # 1. RUTAS AJAX (Ponelas juntas para evitar conflictos de parámetros)
@@ -30,13 +31,18 @@ urlpatterns = [
     path('sistema/inventario/eliminar_producto/<int:producto_id>/', views.eliminar_producto, name='eliminar_producto'),
     path('sistema/inventario/editar_producto/<int:producto_id>/', views.editar_producto_unificado, name='editar_producto'),
 
+    # RUTAS PARA CÓDIGOS DE DESCUENTO
+    path('sistema/descuentos/', views.panel_descuentos, name='panel_descuentos'),
+    path('sistema/descuentos/guardar/', views.guardar_descuento, name='guardar_descuento'),
+    path('sistema/descuentos/editar/<int:descuento_id>/', views.editar_descuento, name='editar_descuento'),
+    path('sistema/descuentos/eliminar/<int:descuento_id>/', views.eliminar_descuento, name='eliminar_descuento'),
+
     # NUEVAS: Rutas para capturar los retornos (back_urls) de Mercado Pago
     path('pedido-exito/', views.pedido_exito_mp, name='pedido_exito_mp'),
     path('pedido-cancelado/', views.pedido_error_mp, name='pedido_error_mp'),
     path('pedido-pendiente/', views.pedido_pendiente_mp, name='pedido_pendiente_mp'),
     path('sistema/inventario/editar/<int:producto_id>/', views.editar_producto_unificado, name='editar_producto_unificado'),
     path('sistema/pedidos/<int:pedido_id>/actualizar-estado/', views.actualizar_estado_pedido, name='actualizar_estado_pedido'),
-    
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

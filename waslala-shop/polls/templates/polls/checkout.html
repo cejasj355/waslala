@@ -37,18 +37,44 @@
                 </li>
 
                 {% if carrito %}
-                <li class="list-group-item d-flex justify-content-between">
+                <li class="list-group-item d-flex justify-content-between" id="liSubtotal">
+                    <span>Subtotal</span>
+                    <span id="valorSubtotal">${{ total }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between text-success d-none" id="liDescuento">
+                    <span>Descuento <small>(<span id="codigoAplicadoTexto"></span>)</small></span>
+                    <span id="valorDescuento">-$0</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between fw-bold">
                     <span>Total (ARS)</span>
-                    <strong>${{ total }}</strong>
+                    <strong id="valorTotalFinal">${{ total }}</strong>
                 </li>
                 {% endif %}
             </ul>
+
+            <div class="mb-4">
+                <label for="inputCodigoDescuento" class="form-label small text-muted">¿Tenés un código de descuento?</label>
+                <div class="input-group">
+                    <input type="text" id="inputCodigoDescuento" name="codigo_descuento" class="form-control"
+                        placeholder="Ingresá tu código" value="{{ codigo_descuento|default:'' }}"
+                        form="formCheckout" autocomplete="off">
+                    <button class="btn btn-outline-secondary" type="button" id="btnAplicarCodigo">Aplicar</button>
+                </div>
+                <div id="mensajeCodigoDescuento" class="small mt-1"></div>
+            </div>
         </div>
 
         <!-- Formulario de Datos -->
         <div class="col-md-7 col-lg-8">
             <h4 class="mb-3">Datos de Entrega</h4>
-            <form action="" method="POST">
+
+            {% if error %}
+            <div class="alert alert-danger" role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <form id="formCheckout" action="" method="POST">
                 {% csrf_token %}
                 <div class="row g-3">
                     <div class="col-sm-6">
@@ -95,8 +121,71 @@
                     </div>
 
                     <button class="w-100 btn btn-primary btn-lg mt-4" type="submit">Finalizar Compra</button>
+                </div>
             </form>
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var btnAplicar = document.getElementById('btnAplicarCodigo');
+    var inputCodigo = document.getElementById('inputCodigoDescuento');
+    var mensajeDiv = document.getElementById('mensajeCodigoDescuento');
+    var liDescuento = document.getElementById('liDescuento');
+    var codigoAplicadoTexto = document.getElementById('codigoAplicadoTexto');
+    var valorDescuento = document.getElementById('valorDescuento');
+    var valorTotalFinal = document.getElementById('valorTotalFinal');
+
+    if (!btnAplicar) return; // Carrito vacío: no hay resumen que actualizar
+
+    btnAplicar.addEventListener('click', function () {
+        var codigo = inputCodigo.value.trim();
+        mensajeDiv.textContent = '';
+        mensajeDiv.classList.remove('text-danger', 'text-success');
+
+        if (!codigo) {
+            mensajeDiv.textContent = 'Ingresá un código.';
+            mensajeDiv.classList.add('text-danger');
+            return;
+        }
+
+        btnAplicar.disabled = true;
+        btnAplicar.textContent = 'Verificando...';
+
+        fetch("{% url 'aplicar_codigo_descuento_ajax' %}?codigo=" + encodeURIComponent(codigo), {
+            method: 'GET',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function (resp) { return resp.json(); })
+            .then(function (data) {
+                if (data.valido) {
+                    codigoAplicadoTexto.textContent = data.codigo;
+                    valorDescuento.textContent = '-$' + data.descuento;
+                    valorTotalFinal.textContent = '$' + data.nuevo_total;
+                    liDescuento.classList.remove('d-none');
+
+                    mensajeDiv.textContent = '¡Código aplicado con éxito!';
+                    mensajeDiv.classList.add('text-success');
+
+                    // Normalizamos el código en el input (por si el usuario lo tipeó en minúsculas)
+                    inputCodigo.value = data.codigo;
+                } else {
+                    liDescuento.classList.add('d-none');
+                    valorTotalFinal.textContent = document.getElementById('valorSubtotal').textContent;
+                    mensajeDiv.textContent = data.error || 'El código no es válido.';
+                    mensajeDiv.classList.add('text-danger');
+                }
+            })
+            .catch(function () {
+                mensajeDiv.textContent = 'No pudimos validar el código. Intentá de nuevo.';
+                mensajeDiv.classList.add('text-danger');
+            })
+            .finally(function () {
+                btnAplicar.disabled = false;
+                btnAplicar.textContent = 'Aplicar';
+            });
+    });
+});
+</script>
 {% endblock %}

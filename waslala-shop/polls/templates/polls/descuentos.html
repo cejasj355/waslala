@@ -1,0 +1,254 @@
+{% extends 'polls/base.html' %}
+{% block title %}Administrar Descuentos{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+
+        <div class="col-md-3 col-lg-2 px-0 sidebar d-none d-md-block">
+            <div class="sidebar-header"><i class="bi bi-bag-heart-fill text-danger me-1"></i> Dashboard</div>
+            <div class="seccion-label">Herramientas</div>
+            <nav class="nav flex-column">
+                <a class="nav-link" href="/sistema/inventario/"><i class="bi bi-box-seam"></i> Control de Stock</a>
+                <a class="nav-link" href="/sistema/inventario/nuevo/"><i class="bi bi-plus-circle"></i> Cargar Nuevo</a>
+                <a class="nav-link" href="/sistema/pedidos/"><i class="bi bi-receipt"></i> Pedidos / Ventas</a>
+                <a class="nav-link" href="/sistema/categorias/"><i class="bi bi-tags"></i> Categorías</a>
+                <a class="nav-link active" href="#"><i class="bi bi-percent"></i> Descuentos</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10 px-4 py-4">
+            <h4 class="fw-bold text-dark mb-4">Administración de Códigos de Descuento</h4>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
+                        <h5 class="fw-bold text-secondary mb-3" style="font-size: 1rem;"><i
+                                class="bi bi-plus-circle-fill text-primary me-1"></i> Nuevo Código</h5>
+                        <form method="POST" action="/sistema/descuentos/guardar/">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-muted">Código</label>
+                                <input type="text" name="codigo" class="form-control text-uppercase"
+                                    placeholder="Ej: VERANO20" style="text-transform: uppercase;" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-muted">Porcentaje de Descuento</label>
+                                <div class="input-group">
+                                    <input type="number" name="valor" class="form-control" min="1" max="100"
+                                        step="1" placeholder="20" required>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-muted">Vigencia por fecha <span
+                                        class="fw-normal text-muted">(opcional)</span></label>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label class="form-label small text-muted mb-1">Desde</label>
+                                        <input type="datetime-local" name="fecha_inicio" class="form-control form-control-sm">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small text-muted mb-1">Hasta</label>
+                                        <input type="datetime-local" name="fecha_fin" class="form-control form-control-sm">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-muted">Cantidad máxima de usos <span
+                                        class="fw-normal text-muted">(vacío = ilimitado)</span></label>
+                                <input type="number" name="usos_maximos" class="form-control" min="1"
+                                    placeholder="Ej: 50">
+                            </div>
+
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" role="switch" name="activo"
+                                    id="checkActivoNuevo" checked>
+                                <label class="form-check-label small fw-bold text-muted" for="checkActivoNuevo">
+                                    Activo
+                                </label>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-sm w-100 py-2 fw-bold">
+                                <i class="bi bi-check-lg"></i> Crear Código
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm rounded-3">
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                                    <thead class="table-light text-secondary">
+                                        <tr>
+                                            <th class="ps-3">Código</th>
+                                            <th>%</th>
+                                            <th>Vigencia</th>
+                                            <th>Usos</th>
+                                            <th>Estado</th>
+                                            <th class="text-end pe-3">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for d in descuentos %}
+                                        <tr>
+                                            <td class="ps-3 fw-bold text-dark"><code>{{ d.codigo }}</code></td>
+                                            <td>{{ d.valor|floatformat:0 }}%</td>
+                                            <td class="text-muted small">
+                                                {% if d.fecha_inicio or d.fecha_fin %}
+                                                    {% if d.fecha_inicio %}{{ d.fecha_inicio|date:"d/m/Y H:i" }}{% else %}Sin inicio{% endif %}
+                                                    &rarr;
+                                                    {% if d.fecha_fin %}{{ d.fecha_fin|date:"d/m/Y H:i" }}{% else %}Sin fin{% endif %}
+                                                {% else %}
+                                                    Sin límite de fecha
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-muted small">
+                                                {{ d.usos_actuales }} / {% if d.usos_maximos %}{{ d.usos_maximos }}{% else %}&infin;{% endif %}
+                                            </td>
+                                            <td>
+                                                {% if not d.activo %}
+                                                    <span class="badge bg-secondary">Inactivo</span>
+                                                {% elif d.vigente %}
+                                                    <span class="badge bg-success">Vigente</span>
+                                                {% else %}
+                                                    <span class="badge bg-warning text-dark">Vencido / Agotado</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-end pe-3">
+                                                <div class="btn-config">
+                                                    <button type="button" class="btn btn-primary btn-sm"
+                                                        data-bs-toggle="modal" data-bs-target="#modalEditarDescuento"
+                                                        data-id="{{ d.id }}"
+                                                        data-codigo="{{ d.codigo }}"
+                                                        data-valor="{{ d.valor|floatformat:0 }}"
+                                                        data-fecha_inicio="{% if d.fecha_inicio %}{{ d.fecha_inicio|date:'Y-m-d\TH:i' }}{% endif %}"
+                                                        data-fecha_fin="{% if d.fecha_fin %}{{ d.fecha_fin|date:'Y-m-d\TH:i' }}{% endif %}"
+                                                        data-usos_maximos="{% if d.usos_maximos %}{{ d.usos_maximos }}{% endif %}"
+                                                        data-activo="{% if d.activo %}true{% else %}false{% endif %}">
+                                                        Editar
+                                                    </button>
+
+                                                    <form method="POST"
+                                                        action="/sistema/descuentos/eliminar/{{ d.id }}/"
+                                                        style="display:inline;"
+                                                        onsubmit="return confirm('¿Seguro deseas eliminar este código de descuento?');">
+                                                        {% csrf_token %}
+                                                        <button type="submit"
+                                                            class="btn btn-secondary btn-sm">Eliminar</button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="6" class="text-center py-4 text-muted">
+                                                No hay códigos de descuento creados todavía.
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Editar Descuento (compartido por todas las filas) -->
+<div class="modal fade" id="modalEditarDescuento" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="formEditarDescuento" method="POST" action="">
+                {% csrf_token %}
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Editar Código de Descuento</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Código</label>
+                        <input type="text" name="codigo" id="inputEditarCodigo" class="form-control text-uppercase"
+                            style="text-transform: uppercase;" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Porcentaje de Descuento</label>
+                        <div class="input-group">
+                            <input type="number" name="valor" id="inputEditarValor" class="form-control" min="1"
+                                max="100" step="1" required>
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Vigencia por fecha <span
+                                class="fw-normal text-muted">(opcional)</span></label>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small text-muted mb-1">Desde</label>
+                                <input type="datetime-local" name="fecha_inicio" id="inputEditarFechaInicio"
+                                    class="form-control form-control-sm">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small text-muted mb-1">Hasta</label>
+                                <input type="datetime-local" name="fecha_fin" id="inputEditarFechaFin"
+                                    class="form-control form-control-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Cantidad máxima de usos <span
+                                class="fw-normal text-muted">(vacío = ilimitado)</span></label>
+                        <input type="number" name="usos_maximos" id="inputEditarUsosMaximos" class="form-control"
+                            min="1">
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" role="switch" name="activo"
+                            id="inputEditarActivo">
+                        <label class="form-check-label small fw-bold text-muted" for="inputEditarActivo">
+                            Activo
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm fw-bold">
+                        <i class="bi bi-check-lg"></i> Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const modalEditarDescuento = document.getElementById('modalEditarDescuento');
+    modalEditarDescuento.addEventListener('show.bs.modal', function (event) {
+        const boton = event.relatedTarget;
+        const descuentoId = boton.getAttribute('data-id');
+
+        document.getElementById('inputEditarCodigo').value = boton.getAttribute('data-codigo');
+        document.getElementById('inputEditarValor').value = boton.getAttribute('data-valor');
+        document.getElementById('inputEditarFechaInicio').value = boton.getAttribute('data-fecha_inicio') || '';
+        document.getElementById('inputEditarFechaFin').value = boton.getAttribute('data-fecha_fin') || '';
+        document.getElementById('inputEditarUsosMaximos').value = boton.getAttribute('data-usos_maximos') || '';
+        document.getElementById('inputEditarActivo').checked = boton.getAttribute('data-activo') === 'true';
+
+        document.getElementById('formEditarDescuento').action = `/sistema/descuentos/editar/${descuentoId}/`;
+    });
+</script>
+{% endblock %}

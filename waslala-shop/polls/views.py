@@ -13,6 +13,8 @@ from django.utils.text import slugify as django_slugify
 from django.db import transaction
 from .utils import enviar_notificaciones_pedido, convertir_a_webp
 from decimal import InvalidOperation, Decimal
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 import json
 import hmac
 import hashlib
@@ -213,6 +215,99 @@ def carrito(request):
         'total_carrito': f"{total:,.0f}" # Formatea el número sin decimales (Ej: 15000)
     })
 
+def _validar_codigo_descuento(codigo_str, subtotal):
+    """
+    Busca y valida un código de descuento contra un subtotal dado.
+    Devuelve una tupla (descuento_obj_o_None, monto_descuento, mensaje_error).
+    Nunca lanza excepción: si algo falla, devuelve (None, Decimal('0'), 'mensaje').
+    """
+    codigo_str = (codigo_str or '').strip().upper()
+    if not codigo_str:
+        return None, Decimal('0'), None  # No se ingresó código: no es un error, simplemente no hay descuento
+
+    try:
+        descuento = Descuento.objects.get(codigo__iexact=codigo_str)
+    except Descuento.DoesNotExist:
+        return None, Decimal('0'), 'El código ingresado no existe.'
+
+    valido, mensaje = descuento.es_valido()
+    if not valido:
+        return None, Decimal('0'), mensaje
+
+    monto_descuento = descuento.calcular_descuento(subtotal)
+    return descuento, monto_descuento, None
+
+
+def _prorratear_descuento(carrito_items, descuento_total):
+    """
+    Distribuye el monto de descuento proporcionalmente entre los ítems del
+    carrito, devolviendo un dict {item_id: precio_unitario_ajustado}.
+    Esto permite reflejar el descuento tanto en los ItemPedido guardados en
+    la base como en los ítems que se envían a la preferencia de Mercado Pago
+    (que no admite un ítem de descuento con precio negativo).
+    """
+    subtotal = sum(Decimal(str(item['precio'])) * item['cantidad'] for item in carrito_items.values())
+    ajustados = {}
+
+    if descuento_total <= 0 or subtotal <= 0:
+        for item_id, item in carrito_items.items():
+            ajustados[item_id] = Decimal(str(item['precio']))
+        return ajustados
+
+    restante = descuento_total
+    items_ids = list(carrito_items.keys())
+    for idx, item_id in enumerate(items_ids):
+        item = carrito_items[item_id]
+        precio = Decimal(str(item['precio']))
+        cantidad = item['cantidad']
+        item_subtotal = precio * cantidad
+
+        if idx == len(items_ids) - 1:
+            # El último ítem se lleva lo que quede, para evitar diferencias de redondeo
+            descuento_item = restante
+        else:
+            proporcion = item_subtotal / subtotal
+            descuento_item = (descuento_total * proporcion).quantize(Decimal('1'))
+            restante -= descuento_item
+
+        nuevo_precio_unitario = precio - (descuento_item / cantidad)
+        if nuevo_precio_unitario < 0:
+            nuevo_precio_unitario = Decimal('0')
+        ajustados[item_id] = nuevo_precio_unitario.quantize(Decimal('1'))
+
+    return ajustados
+
+
+def aplicar_codigo_descuento_ajax(request):
+    """
+    Endpoint AJAX usado por el botón "Aplicar" del checkout.
+    Solo valida y muestra una vista previa del descuento; NO consume el uso
+    del código (eso pasa recién cuando el pedido/pago se confirma).
+    """
+    carrito = Carrito(request)
+    if not carrito.carrito:
+        return JsonResponse({'valido': False, 'error': 'El carrito está vacío.'}, status=400)
+
+    codigo_str = request.GET.get('codigo') or request.POST.get('codigo', '')
+    subtotal = sum(Decimal(str(item['precio'])) * item['cantidad'] for item in carrito.carrito.values())
+
+    descuento_obj, monto_descuento, error = _validar_codigo_descuento(codigo_str, subtotal)
+
+    if error:
+        return JsonResponse({'valido': False, 'error': error}, status=400)
+    if descuento_obj is None:
+        return JsonResponse({'valido': False, 'error': 'Ingresá un código.'}, status=400)
+
+    nuevo_total = subtotal - monto_descuento
+    return JsonResponse({
+        'valido': True,
+        'codigo': descuento_obj.codigo,
+        'descuento': f"{monto_descuento:,.0f}",
+        'subtotal': f"{subtotal:,.0f}",
+        'nuevo_total': f"{nuevo_total:,.0f}",
+    })
+
+
 def checkout(request):
     carrito = Carrito(request)
     if not carrito.carrito or len(carrito.carrito) == 0:
@@ -232,12 +327,27 @@ def checkout(request):
         whatsapp = request.POST.get('whatsapp', '').strip()
         direccion = request.POST.get('direccion', '').strip()
         metodo_pago = request.POST.get('paymentMethod')  # 'mercadopago' o 'efectivo'
+        codigo_str = request.POST.get('codigo_descuento', '').strip()
 
         if not all([nombre, apellido, email, whatsapp, direccion, metodo_pago]):
             return render(request, 'polls/checkout.html', {
                 'carrito': carrito, 'total': total_pedido, 'cantidad_total': cantidad_total,
                 'error': 'Todos los campos son obligatorios.'
             })
+
+        # --- Validamos el código de descuento en el servidor (nunca confiar en lo que mandó el JS) ---
+        descuento_obj, monto_descuento, error_codigo = _validar_codigo_descuento(codigo_str, subtotal)
+        if error_codigo:
+            return render(request, 'polls/checkout.html', {
+                'carrito': carrito, 'total': total_pedido, 'cantidad_total': cantidad_total,
+                'error': error_codigo, 'codigo_descuento': codigo_str
+            })
+
+        total_pedido = subtotal - monto_descuento + envio
+
+        # Prorrateamos el descuento entre los ítems (para reflejarlo en cada línea del pedido
+        # y, si corresponde, en la preferencia de Mercado Pago)
+        precios_ajustados = _prorratear_descuento(carrito.carrito, monto_descuento)
 
         try:
             with transaction.atomic():
@@ -250,7 +360,9 @@ def checkout(request):
                     direccion=direccion,
                     metodo_pago=metodo_pago,
                     total=total_pedido,
-                    estado='pendiente'
+                    estado='pendiente',
+                    codigo_descuento=descuento_obj,
+                    descuento_aplicado=monto_descuento
                 )
 
                 # 2. Guardamos los ítems del carrito asociados a este pedido
@@ -273,21 +385,31 @@ def checkout(request):
                         pedido=pedido,
                         variacion=variacion,
                         cantidad=item['cantidad'],
-                        precio_unitario=Decimal(str(item['precio']))
+                        precio_unitario=precios_ajustados[item_id]
                     )
+
+                # 3. Si el método de pago es efectivo, el pedido se confirma en el momento:
+                # consumimos el uso del código acá mismo. Para Mercado Pago, el uso se
+                # consume recién en el webhook, cuando el pago quede "approved" (evita
+                # descontar usos de códigos en pagos que después se rechazan).
+                if descuento_obj and metodo_pago != 'mercadopago':
+                    descuento_bloqueado = Descuento.objects.select_for_update().get(id=descuento_obj.id)
+                    descuento_bloqueado.usos_actuales += 1
+                    descuento_bloqueado.save()
 
             # --- FLUJOS DE PAGO SEGÚN LO SELECCIONADO ---
             if metodo_pago == 'mercadopago':
                 # Inicializamos el SDK de Mercado Pago (Sintaxis correcta versión 2.1.0)
                 sdk = mercadopago.SDK(settings.MERCADO_PAGO_ACCESS_TOKEN)
 
-                # Preparamos los ítems para la preferencia
+                # Preparamos los ítems para la preferencia (con el descuento ya prorrateado
+                # en el precio unitario de cada uno, ya que MP no admite ítems con precio negativo)
                 items_mp = []
                 for item_id, item in carrito.carrito.items():
                     items_mp.append({
                         "title": f"{item['nombre']} - Talle {item['talle']}",
                         "quantity": int(item['cantidad']),
-                        "unit_price": float(item['precio']),
+                        "unit_price": float(precios_ajustados[item_id]),
                         "currency_id": "ARS"
                     })
 
@@ -421,6 +543,15 @@ def webhook_mercadopago(request):
                                 if variacion and variacion.stock >= item.cantidad:
                                     variacion.stock -= item.cantidad
                                     variacion.save()
+
+                            # Si el pedido usó un código de descuento, recién ahora
+                            # consumimos el uso (el pago ya se confirmó de verdad)
+                            if pedido.codigo_descuento_id:
+                                descuento_bloqueado = Descuento.objects.select_for_update().get(
+                                    id=pedido.codigo_descuento_id
+                                )
+                                descuento_bloqueado.usos_actuales += 1
+                                descuento_bloqueado.save()
 
                             pedido.estado = 'pagado'
                             pedido.save()
@@ -780,6 +911,111 @@ def panel_pedidos(request):
     # Usamos prefetch_related si es necesario, optimizando la consulta
     pedidos = Pedido.objects.all().order_by('-fecha_creacion')
     return render(request, 'polls/pedidos.html', {'pedidos': pedidos})
+
+@login_required
+def panel_descuentos(request):
+    """ Muestra la pantalla de gestión de códigos de descuento (Formulario + Tabla) """
+    descuentos = Descuento.objects.all().order_by('-fecha_creacion')
+    return render(request, 'polls/descuentos.html', {'descuentos': descuentos})
+
+
+def _armar_datos_descuento_desde_post(request):
+    """
+    Helper interno: lee y normaliza los campos del formulario de descuento
+    (compartido entre alta y edición) y devuelve (datos_dict, error_o_None).
+    """
+    def _parsear_fecha(valor_str):
+        """Parsea el valor de un <input type="datetime-local"> a un datetime con timezone."""
+        if not valor_str:
+            return None
+        dt = parse_datetime(valor_str)
+        if dt is None:
+            return None
+        if timezone.is_naive(dt):
+            dt = timezone.make_aware(dt)
+        return dt
+
+    codigo = request.POST.get('codigo', '').strip().upper()
+    valor_raw = request.POST.get('valor', '').strip()
+    fecha_inicio_raw = request.POST.get('fecha_inicio', '').strip()  # datetime-local
+    fecha_fin_raw = request.POST.get('fecha_fin', '').strip()
+    usos_maximos_raw = request.POST.get('usos_maximos', '').strip()
+    activo = request.POST.get('activo') == 'on'
+
+    fecha_inicio = _parsear_fecha(fecha_inicio_raw)
+    fecha_fin = _parsear_fecha(fecha_fin_raw)
+
+    if fecha_inicio_raw and fecha_inicio is None:
+        return None, 'La fecha de inicio ingresada no es válida.'
+    if fecha_fin_raw and fecha_fin is None:
+        return None, 'La fecha de fin ingresada no es válida.'
+    if fecha_inicio and fecha_fin and fecha_fin <= fecha_inicio:
+        return None, 'La fecha de fin debe ser posterior a la fecha de inicio.'
+
+    if not codigo:
+        return None, 'El código es obligatorio.'
+
+    try:
+        valor = Decimal(valor_raw)
+    except (InvalidOperation, ValueError):
+        return None, 'El porcentaje ingresado no es un número válido.'
+
+    if valor <= 0 or valor > 100:
+        return None, 'El porcentaje debe ser un número entre 1 y 100.'
+
+    usos_maximos = None
+    if usos_maximos_raw:
+        try:
+            usos_maximos = int(usos_maximos_raw)
+            if usos_maximos <= 0:
+                return None, 'La cantidad de usos máximos debe ser mayor a cero.'
+        except ValueError:
+            return None, 'La cantidad de usos máximos no es un número válido.'
+
+    return {
+        'codigo': codigo,
+        'valor': valor,
+        'fecha_inicio': fecha_inicio,
+        'fecha_fin': fecha_fin,
+        'usos_maximos': usos_maximos,
+        'activo': activo,
+    }, None
+
+
+@login_required
+def guardar_descuento(request):
+    """ Procesa el formulario para crear un nuevo código de descuento """
+    if request.method == 'POST':
+        datos, error = _armar_datos_descuento_desde_post(request)
+        if datos and not Descuento.objects.filter(codigo__iexact=datos['codigo']).exists():
+            Descuento.objects.create(**datos)
+        # Si hubo error o el código ya existía, simplemente no se crea nada;
+        # (podés pasar `error` al template vía messages si querés mostrar el motivo)
+
+    return redirect('panel_descuentos')
+
+
+@login_required
+def editar_descuento(request, descuento_id):
+    """ Procesa el formulario para editar un código de descuento existente """
+    descuento = get_object_or_404(Descuento, id=descuento_id)
+    if request.method == 'POST':
+        datos, error = _armar_datos_descuento_desde_post(request)
+        if datos:
+            # Evitamos colisión de código con OTRO descuento
+            if not Descuento.objects.exclude(id=descuento.id).filter(codigo__iexact=datos['codigo']).exists():
+                for campo, valor in datos.items():
+                    setattr(descuento, campo, valor)
+                descuento.save()
+    return redirect('panel_descuentos')
+
+
+@login_required
+def eliminar_descuento(request, descuento_id):
+    if request.method == 'POST':
+        descuento = get_object_or_404(Descuento, id=descuento_id)
+        descuento.delete()
+    return redirect('panel_descuentos')
 
 @login_required
 def detalle_pedido(request, pedido_id):

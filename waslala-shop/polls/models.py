@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils import timezone
+from decimal import Decimal
 import os
 import uuid
 
@@ -17,10 +18,70 @@ class Categoria(models.Model):
         return self.nombre
     
 class Descuento(models.Model):
-    codigo = models.CharField(max_length=100)
-    porcentaje = models.DecimalField(max_digits=5, decimal_places=0) 
+    codigo = models.CharField(max_length=100, unique=True)
+    valor = models.DecimalField(
+        max_digits=5, decimal_places=0,
+        help_text="Porcentaje de descuento, de 1 a 100."
+    )
+
+    # Vigencia por fecha (ambas opcionales: si se dejan vacías, no hay límite en ese sentido)
+    fecha_inicio = models.DateTimeField(null=True, blank=True, help_text="Vacío = ya está vigente")
+    fecha_fin = models.DateTimeField(null=True, blank=True, help_text="Vacío = no vence")
+
+    # Vigencia por cantidad de usos (opcional: vacío = ilimitado)
+    usos_maximos = models.PositiveIntegerField(null=True, blank=True, help_text="Vacío = usos ilimitados")
+    usos_actuales = models.PositiveIntegerField(default=0)
+
+    activo = models.BooleanField(default=True)
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Código de Descuento"
+        verbose_name_plural = "Códigos de Descuento"
+        ordering = ['-fecha_creacion']
+
     def __str__(self):
         return self.codigo
+
+    def es_valido(self):
+        """
+        Chequea vigencia por estado, fecha y usos.
+        Devuelve una tupla (bool, mensaje_error).
+        """
+        if not self.activo:
+            return False, "Este código no está activo."
+
+        ahora = timezone.now()
+        if self.fecha_inicio and ahora < self.fecha_inicio:
+            return False, "Este código todavía no está vigente."
+        if self.fecha_fin and ahora > self.fecha_fin:
+            return False, "Este código ya venció."
+
+        if self.usos_maximos is not None and self.usos_actuales >= self.usos_maximos:
+            return False, "Este código alcanzó su límite de usos."
+
+        return True, ""
+
+    @property
+    def vigente(self):
+        """Versión booleana simple de es_valido(), pensada para usar directo en templates."""
+        valido, _ = self.es_valido()
+        return valido
+
+    def calcular_descuento(self, subtotal):
+        """
+        Calcula el monto de descuento en pesos sobre un subtotal dado,
+        aplicando el porcentaje configurado. Nunca devuelve un valor
+        mayor al propio subtotal.
+        """
+        subtotal = Decimal(str(subtotal))
+        descuento = (subtotal * self.valor / Decimal('100')).quantize(Decimal('1'))
+
+        if descuento > subtotal:
+            descuento = subtotal
+        if descuento < 0:
+            descuento = Decimal('0')
+        return descuento
 
 
 class Producto(models.Model):
@@ -114,6 +175,14 @@ class Pedido(models.Model):
     estado = models.CharField(max_length=20, choices=ESTADOS, default='pendiente')
     total = models.DecimalField(max_digits=10, decimal_places=0)
     fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    # Descuento aplicado (si corresponde). Se guarda el código usado y el monto
+    # ya descontado, para que quede el registro histórico aunque el código
+    # después se edite, desactive o venza.
+    codigo_descuento = models.ForeignKey(
+        'Descuento', on_delete=models.SET_NULL, null=True, blank=True, related_name='pedidos'
+    )
+    descuento_aplicado = models.DecimalField(max_digits=10, decimal_places=0, default=0)
 
     class Meta:
         ordering = ['-fecha_creacion']
