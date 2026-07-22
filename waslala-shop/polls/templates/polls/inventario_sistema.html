@@ -2,97 +2,107 @@
 {% block title %} Dashboard {% endblock %}
 {% block content %}
 
-<body>
+<style>
+    .oculto-filtro {
+        display: none !important;
+    }
+</style>
 
-    <div class="container-fluid">
-        <div class="row">
+<div class="container-fluid">
+    <div class="row">
 
-            <div class="col-md-3 col-lg-2 px-0 sidebar d-none d-md-block">
-                <div class="sidebar-header"><i class="bi bi-bag-heart-fill text-danger me-1"></i> Dashboard</div>
+        <div class="col-md-3 col-lg-2 px-0 sidebar d-none d-md-block">
+            <div class="sidebar-header"><i class="bi bi-bag-heart-fill text-danger me-1"></i> Dashboard</div>
 
-                <div class="seccion-label">Herramientas</div>
-                <nav class="nav flex-column">
-                    <a class="nav-link" href="/sistema/inventario/"><i class="bi bi-box-seam"></i> Control de Stock</a>
-                    <a class="nav-link" href="/sistema/inventario/nuevo/"><i class="bi bi-plus-circle"></i> Cargar
-                        Nuevo</a>
+            <div class="seccion-label">Herramientas</div>
+            <nav class="nav flex-column">
+                <a class="nav-link" href="/sistema/inventario/"><i class="bi bi-box-seam"></i> Control de Stock</a>
+                <a class="nav-link" href="/sistema/inventario/nuevo/"><i class="bi bi-plus-circle"></i> Cargar
+                    Nuevo</a>
 
-                    <a class="nav-link" href="/sistema/pedidos/"><i class="bi bi-receipt"></i> Pedidos / Ventas</a>
+                <a class="nav-link" href="/sistema/pedidos/"><i class="bi bi-receipt"></i> Pedidos / Ventas</a>
 
-                    <a class="nav-link" href="/sistema/categorias/"><i class="bi bi-tags"></i> Categorías</a>
+                <a class="nav-link" href="/sistema/categorias/"><i class="bi bi-tags"></i> Categorías</a>
 
-                    <a class="nav-link" href="/sistema/descuentos/"><i class="bi bi-percent"></i> Descuentos</a>
+                <a class="nav-link" href="/sistema/descuentos/"><i class="bi bi-percent"></i> Descuentos</a>
 
-                </nav>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10 px-4 py-4">
+
+            <div
+                class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3 bg-white p-3 rounded shadow-sm">
+                <h4 class="fw-bold text-dark mb-0">Gestión de Stock</h4>
+                <div class="position-relative" style="max-width: 320px; width: 100%;">
+                    <span class="material-symbols-outlined position-absolute text-muted"
+                        style="left: 10px; top: 50%; transform: translateY(-50%); font-size: 1.2rem;">search</span>
+                    <input type="text" id="buscador" class="form-control ps-5"
+                        placeholder="Buscar por producto o color...">
+                </div>
             </div>
 
-            <div class="col-md-9 col-lg-10 px-4 py-4">
+            <div id="contenedor-tabla">
+                {% for pc in productos_color %}
+                <div class="producto-row d-flex flex-column flex-md-row justify-content-between align-items-md-center item-filtrar"
+                    data-buscar="{{ pc.producto.nombre }} {{ pc.color }}">
 
-                <div
-                    class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3 bg-white p-3 rounded shadow-sm">
-                    <h4 class="fw-bold text-dark mb-0">Gestión de Stock</h4>
-                    <div class="position-relative" style="max-width: 320px; width: 100%;">
-                        <span class="material-symbols-outlined position-absolute text-muted"
-                            style="left: 10px; top: 50%; transform: translateY(-50%); font-size: 1.2rem;">search</span>
-                        <input type="text" id="buscador" class="form-control ps-5"
-                            placeholder="Buscar por producto o color...">
+                    <div class="mb-3 mb-md-0">
+                        <h5 class="fw-bold mb-1 text-dark" style="font-size: 1.15rem;">{{ pc.producto.nombre }}</h5>
+                        <span class="badge bg-secondary me-2">{{ pc.producto.categoria|default:"Calzado" }}</span>
+                        <span class="text-muted small">Color: <strong class="text-dark">{{ pc.color}}</strong></span>
+                        <div class="btn-config">
+                            <a href="{% url 'editar_producto_unificado' pc.producto.id %}" class="btn btn-primary btn-sm">
+                                Editar
+                            </a>
+                            <a href="{% url 'eliminar_producto' pc.producto.id %}" type="button" class="btn btn-secondary btn-sm">Eliminar</a>
+                        </div>
                     </div>
-                </div>
 
-                <div id="contenedor-tabla">
-                    {% for pc in productos_color %}
-                    <div class="producto-row d-flex flex-column flex-md-row justify-content-between align-items-md-center item-filtrar"
-                        data-buscar="{{ pc.producto.nombre }} {{ pc.color }}">
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for v in pc.variaciones.all %}
+                        <div class="talle-box d-flex flex-column align-items-center">
+                            <span class="text-muted small fw-bold">Talle {{ v.talle }}</span>
 
-                        <div class="mb-3 mb-md-0">
-                            <h5 class="fw-bold mb-1 text-dark" style="font-size: 1.15rem;">{{ pc.producto.nombre }}</h5>
-                            <span class="badge bg-secondary me-2">{{ pc.producto.categoria|default:"Calzado" }}</span>
-                            <span class="text-muted small">Color: <strong class="text-dark">{{ pc.color}}</strong></span>
-                            <div class="btn-config">
-                                <a href="{% url 'editar_producto_unificado' pc.producto.id %}" class="btn btn-primary btn-sm">
-                                    Editar
-                                </a>
-                                <a href="{% url 'eliminar_producto' pc.producto.id %}" type="button" class="btn btn-secondary btn-sm">Eliminar</a>
+                            <div class="d-flex align-items-center mt-1 gap-2">
+                                <button class="btn btn-sm btn-outline-danger btn-qty"
+                                    onclick="modificarStock('{{ v.id }}', -1)">-</button>
+                                <span id="stock-id-{{ v.id }}" class="fw-bold text-dark fs-5">{{ v.stock }}</span>
+                                <button class="btn btn-sm btn-outline-success btn-qty"
+                                    onclick="modificarStock('{{ v.id }}', 1)">+</button>
                             </div>
                         </div>
-
-                        <div class="d-flex flex-wrap gap-2">
-                            {% for v in pc.variaciones.all %}
-                            <div class="talle-box d-flex flex-column align-items-center">
-                                <span class="text-muted small fw-bold">Talle {{ v.talle }}</span>
-
-                                <div class="d-flex align-items-center mt-1 gap-2">
-                                    <button class="btn btn-sm btn-outline-danger btn-qty"
-                                        onclick="modificarStock('{{ v.id }}', -1)">-</button>
-                                    <span id="stock-id-{{ v.id }}" class="fw-bold text-dark fs-5">{{ v.stock }}</span>
-                                    <button class="btn btn-sm btn-outline-success btn-qty"
-                                        onclick="modificarStock('{{ v.id }}', 1)">+</button>
-                                </div>
-                            </div>
-                            {% empty %}
-                            <span class="text-muted small align-self-center">Sin variantes de talle asignadas.</span>
-                            {% endfor %}
-                        </div>
-
+                        {% empty %}
+                        <span class="text-muted small align-self-center">Sin variantes de talle asignadas.</span>
+                        {% endfor %}
                     </div>
-                    {% endfor %}
-                </div>
 
+                </div>
+                {% endfor %}
             </div>
+
         </div>
     </div>
+</div>
 
-    <script>
-        // Buscador reactivo en tiempo real
-        document.getElementById('buscador').addEventListener('input', function (e) {
-            let busqueda = e.target.value.toLowerCase();
-            document.querySelectorAll('.item-filtrar').forEach(fila => {
-                let textoFila = fila.getAttribute('data-buscar').toLowerCase();
-                fila.style.display = textoFila.includes(busqueda) ? 'flex' : 'none';
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const normalizar = (texto) =>
+            texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+        const buscador = document.getElementById('buscador');
+        if (buscador) {
+            buscador.addEventListener('input', function (e) {
+                const busqueda = normalizar(e.target.value);
+                document.querySelectorAll('.item-filtrar').forEach(fila => {
+                    const textoFila = normalizar(fila.getAttribute('data-buscar'));
+                    fila.classList.toggle('oculto-filtro', !textoFila.includes(busqueda));
+                });
             });
-        });
+        }
 
-        // Modificar stock con AJAX sin recargar la página
-        function modificarStock(variacionId, cambio) {
+        window.modificarStock = function (variacionId, cambio) {
             let selectorStock = document.getElementById(`stock-id-${variacionId}`);
             let stockActual = parseInt(selectorStock.innerText);
             let nuevoStock = stockActual + cambio;
@@ -111,14 +121,13 @@
                 .then(data => {
                     if (data.status === 'success') {
                         selectorStock.innerText = data.nuevo_stock;
-                        // Destello verde de confirmación visual rápida
                         selectorStock.style.color = '#2e7d32';
                         setTimeout(() => selectorStock.style.color = 'inherit', 300);
                     }
                 });
-        }
-    </script>
-</body>
+        };
 
-</html>
+    });
+</script>
+
 {% endblock %}
