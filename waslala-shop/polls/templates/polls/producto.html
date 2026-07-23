@@ -19,7 +19,7 @@
 
                 {% for e in color_obj.imagenes_adicionales.all %}
                 {% if e.imagen %}
-                <div class="carousel-item group-carousel-{{ color_obj.id }}" data-color-id="{{ color_obj.id }}">
+                <div class="carousel-item group-carousel-{{ color_obj.id }} align-items-center" data-color-id="{{ color_obj.id }}">
                     <img src="{{ e.imagen.url }}" class="d-block w-100" alt="Adicional">
                 </div>
                 {% endif %}
