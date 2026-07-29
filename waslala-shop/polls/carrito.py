@@ -17,16 +17,20 @@ class Carrito:
         color_seleccionado = variacion.producto_color.color
         imagen_url = variacion.producto_color.imagen_principal.url
 
+        # Usamos precio_final: si el producto tiene un descuento activo, este
+        # devuelve precio_descuento; si no, devuelve el precio normal.
+        precio_a_cobrar = producto_base.precio_final
+
         if id_var not in self.carrito.keys():
             self.carrito[id_var] = {
                 "id": variacion.id,
                 "nombre": producto_base.nombre, # <- Corregido
-                "precio": str(producto_base.precio), # <- Corregido
+                "precio": str(precio_a_cobrar), # <- Corregido (respeta el descuento)
                 "color": color_seleccionado, # <- Corregido
                 "talle": variacion.talle,
                 "imagen": imagen_url, # <- Corregido
                 "cantidad": cantidad,
-                "total": str(producto_base.precio * cantidad)
+                "total": str(precio_a_cobrar * cantidad)
             }
         else:
             self.carrito[id_var]["cantidad"] += cantidad

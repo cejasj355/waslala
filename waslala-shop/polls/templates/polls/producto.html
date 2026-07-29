@@ -39,7 +39,15 @@
         <div class="producto-detalles">
             <div class="product-label mb-2">New Season</div>
             <h1 class="product-title">{{ producto.nombre }}</h1>
+            {% if producto.tiene_descuento %}
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <span class="text-muted text-decoration-line-through fs-5">$ {{ producto.precio }}</span>
+                <span class="product-price mb-0">$ {{ producto.precio_final }}</span>
+                <span class="badge bg-danger">-{{ producto.porcentaje_descuento }}%</span>
+            </div>
+            {% else %}
             <div class="product-price mb-4">$ {{ producto.precio }}</div>
+            {% endif %}
             <p class="mb-4 text-muted lh-lg">{{ producto.descripcion }}</p>
 
             <div class="mb-4">

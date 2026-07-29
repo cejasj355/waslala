@@ -56,6 +56,21 @@
                                 required>
                         </div>
 
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small text-danger">Precio de Oferta ($)</label>
+                            <input type="number" name="precio_descuento" class="form-control"
+                                placeholder="Vacío = sin oferta" step="0.01">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" role="switch"
+                                    name="descuento_activo" id="descuentoActivo" checked>
+                                <label class="form-check-label small fw-bold" for="descuentoActivo">
+                                    Oferta activa
+                                </label>
+                            </div>
+                        </div>
+
                         <div class="col-12 mt-3">
                             <label class="form-label fw-bold small">Descripción del Producto</label>
                             <textarea name="descripcion" class="form-control" rows="3"

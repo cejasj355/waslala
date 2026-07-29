@@ -14,27 +14,20 @@ from pathlib import Path
 import os
 import environ
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
+
 env = environ.Env(
-    # podés definir valores por defecto acá por si no existen en el .env
     DEBUG=(bool, False) 
 )
 
-# Leer el archivo .env
 environ.Env.read_env(os.path.join(BASE_DIR, '.env'))
 
-# --- Ahora reemplazás tus variables comunes ---
 SECRET_KEY = env('SECRET_KEY')
 DEBUG = env('DEBUG')
 
-# --- Tus variables de Mercado Pago ---
 MERCADO_PAGO_PUBLIC_KEY = env('MERCADO_PAGO_PUBLIC_KEY')
 MERCADO_PAGO_ACCESS_TOKEN = env('MERCADO_PAGO_ACCESS_TOKEN')
 MERCADO_PAGO_WEBHOOK_SECRET = env('MERCADO_PAGO_WEBHOOK_SECRET')
@@ -49,7 +42,7 @@ ALLOWED_HOSTS = [
 ]
 
 
-# Application definition
+
 
 INSTALLED_APPS = [
     'polls.apps.PollsConfig',
@@ -69,8 +62,6 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    
-    # 🚀 TU NUEVA REDIRECCIÓN AUTOMÁTICA AQUÍ:
     'polls.middleware.RedireccionarAdminMiddleware',
 ]
 
@@ -95,8 +86,6 @@ TEMPLATES = [
 WSGI_APPLICATION = 'mysite.wsgi.application'
 
 
-# Database
-# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
 DATABASES = {
     'default': {
@@ -106,8 +95,7 @@ DATABASES = {
 }
 
 
-# Password validation
-# https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
+
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -125,8 +113,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Internationalization
-# https://docs.djangoproject.com/en/6.0/topics/i18n/
+
 
 LANGUAGE_CODE = 'en-us'
 
@@ -137,28 +124,23 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-# 1. Donde Django busca tus archivos de desarrollo (La carpeta que vemos en tu VS Code)
+
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static'), 
 ]
 
-# 2. Donde Django COPIARÁ todo al ejecutar collectstatic
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles') 
 STATIC_URL = '/static/'
 
-# 3. Configuración para la carpeta de imágenes que me mostraste
 MEDIA_URL = '/media/' 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 465  # <-- SÍ O SÍ usa el 465 en producción
+EMAIL_PORT = 465  
 
-# NOTA IMPORTANTE PARA EL PUERTO 465:
-EMAIL_USE_TLS = False  # Cambialo a False
+EMAIL_USE_TLS = False  
 EMAIL_USE_SSL = True
 EMAIL_HOST_USER = 'waslalastyle@gmail.com'
 EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD')

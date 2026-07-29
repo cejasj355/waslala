@@ -69,11 +69,7 @@ class Descuento(models.Model):
         return valido
 
     def calcular_descuento(self, subtotal):
-        """
-        Calcula el monto de descuento en pesos sobre un subtotal dado,
-        aplicando el porcentaje configurado. Nunca devuelve un valor
-        mayor al propio subtotal.
-        """
+        
         subtotal = Decimal(str(subtotal))
         descuento = (subtotal * self.valor / Decimal('100')).quantize(Decimal('1'))
 
@@ -91,8 +87,43 @@ class Producto(models.Model):
     descripcion = models.TextField(blank=True, null=True)
     precio = models.DecimalField(max_digits=10, decimal_places=0)
 
+    # NUEVOS CAMPOS PARA DESCUENTO
+    precio_descuento = models.DecimalField(
+        max_digits=10, decimal_places=0, null=True, blank=True,
+        help_text="Precio de oferta. Dejar vacío si no tiene descuento."
+    )
+    descuento_activo = models.BooleanField(
+        default=True,
+        help_text="Permite activar o pausar la oferta sin borrar el precio."
+    )
+
     def __str__(self):
         return self.nombre
+
+    @property
+    def tiene_descuento(self):
+        """Devuelve True si hay un precio con descuento menor al precio original."""
+        return (
+            self.descuento_activo and 
+            self.precio_descuento is not None and 
+            self.precio_descuento < self.precio and 
+            self.precio_descuento > 0
+        )
+
+    @property
+    def precio_final(self):
+        """Devuelve el precio a cobrar en el carrito y catálogo."""
+        if self.tiene_descuento:
+            return self.precio_descuento
+        return self.precio
+
+    @property
+    def porcentaje_descuento(self):
+        """Calcula el % redondeado de ahorro."""
+        if self.tiene_descuento and self.precio > 0:
+            porcentaje = ((self.precio - self.precio_descuento) / self.precio) * 100
+            return round(porcentaje)
+        return 0
     
 
 class ProductoColor(models.Model):
@@ -121,7 +152,6 @@ def wrapper_upload_to(instance, filename):
 
 
 class ImagenProducto(models.Model):
-    # Relación con el producto/color
     producto_color = models.ForeignKey(
         'ProductoColor', # Asegurate de que el nombre del modelo coincida
         on_delete=models.CASCADE, 

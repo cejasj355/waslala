@@ -52,6 +52,23 @@
                                 value="{{ producto.precio|stringformat:'.2f' }}" step="0.01" required>
                         </div>
 
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small text-danger">Precio de Oferta ($)</label>
+                            <input type="number" name="precio_descuento" class="form-control"
+                                value="{% if producto.precio_descuento %}{{ producto.precio_descuento|stringformat:'.2f' }}{% endif %}"
+                                step="0.01" placeholder="Vacío = sin oferta">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" role="switch"
+                                    name="descuento_activo" id="descuentoActivo"
+                                    {% if producto.descuento_activo %}checked{% endif %}>
+                                <label class="form-check-label small fw-bold" for="descuentoActivo">
+                                    Oferta activa
+                                </label>
+                            </div>
+                        </div>
+
                         <div class="col-12 mt-3">
                             <label class="form-label fw-bold small">Descripción del Producto</label>
                             <textarea name="descripcion" class="form-control"

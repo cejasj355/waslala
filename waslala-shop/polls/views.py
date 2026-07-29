@@ -199,6 +199,8 @@ def producto(request, slug):
     return render(request, 'polls/producto.html', {
         'producto': producto,
     })
+def nosotros(request):
+    return render(request, 'polls/nosotros.html')
 
 def login(request):
     return render(request, 'polls/login.html')
@@ -699,6 +701,8 @@ def crear_producto_unificado(request):
         nombre = request.POST.get('nombre')
         categoria_id = request.POST.get('categoria')
         precio_raw = request.POST.get('precio', '').strip()
+        precio_descuento_raw = request.POST.get('precio_descuento', '').strip()
+        descuento_activo = request.POST.get('descuento_activo') == 'on'
         descripcion = request.POST.get('descripcion', '')
         
         colores = request.POST.getlist('colores[]')
@@ -711,6 +715,15 @@ def crear_producto_unificado(request):
             precio = Decimal(precio_raw) if precio_raw else Decimal('0')
         except InvalidOperation:
             precio = Decimal('0') 
+
+        # 1.b --- VALIDACIÓN DEL PRECIO DE OFERTA (opcional: vacío = sin oferta) ---
+        precio_descuento = None
+        if precio_descuento_raw:
+            try:
+                precio_descuento_raw = precio_descuento_raw.replace(',', '.')
+                precio_descuento = Decimal(precio_descuento_raw)
+            except InvalidOperation:
+                precio_descuento = None
 
         # 2. --- CREACIÓN AUTOMÁTICA DEL SLUG (SEGURO) 🚀 ---
         slug_generado = django_slugify(nombre)
@@ -728,6 +741,8 @@ def crear_producto_unificado(request):
                     slug=slug_generado,
                     categoria=categoria,
                     precio=precio,
+                    precio_descuento=precio_descuento,
+                    descuento_activo=descuento_activo,
                     descripcion=descripcion
                 )
 
@@ -791,6 +806,8 @@ def editar_producto_unificado(request, producto_id):
         nombre = request.POST.get('nombre')
         categoria_id = request.POST.get('categoria')
         precio_raw = request.POST.get('precio', '').strip()
+        precio_descuento_raw = request.POST.get('precio_descuento', '').strip()
+        descuento_activo = request.POST.get('descuento_activo') == 'on'
         descripcion = request.POST.get('descripcion', '')
         
         colores = request.POST.getlist('colores[]')
@@ -803,6 +820,15 @@ def editar_producto_unificado(request, producto_id):
             precio = Decimal(precio_raw) if precio_raw else Decimal('0')
         except InvalidOperation:
             precio = Decimal('0')
+
+        # 1.b Validación del precio de descuento (opcional: vacío = sin oferta)
+        precio_descuento = None
+        if precio_descuento_raw:
+            try:
+                precio_descuento_raw = precio_descuento_raw.replace(',', '.')
+                precio_descuento = Decimal(precio_descuento_raw)
+            except InvalidOperation:
+                precio_descuento = None
 
         try:
             with transaction.atomic():
@@ -821,6 +847,8 @@ def editar_producto_unificado(request, producto_id):
                 producto.nombre = nombre
                 producto.categoria = categoria
                 producto.precio = precio
+                producto.precio_descuento = precio_descuento
+                producto.descuento_activo = descuento_activo
                 producto.descripcion = descripcion
                 
                 if producto.nombre != nombre:
@@ -1117,8 +1145,6 @@ def actualizar_estado_pedido(request, pedido_id):
                     pedido.save()
                     
             except ValueError as e:
-                # Si falló por falta de stock al reactivar, podés manejar un mensaje de error aquí
                 print(f"Error de stock: {e}")
-                # Si usas django.contrib.messages podrías pasar el error al template
                 
     return redirect('detalle_pedido', pedido_id=pedido_id)

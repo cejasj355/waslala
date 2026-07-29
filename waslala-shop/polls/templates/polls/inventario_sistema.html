@@ -51,6 +51,15 @@
                         <h5 class="fw-bold mb-1 text-dark" style="font-size: 1.15rem;">{{ pc.producto.nombre }}</h5>
                         <span class="badge bg-secondary me-2">{{ pc.producto.categoria|default:"Calzado" }}</span>
                         <span class="text-muted small">Color: <strong class="text-dark">{{ pc.color}}</strong></span>
+                        {% if pc.producto.tiene_descuento %}
+                        <span class="badge bg-danger ms-2">
+                            <i class="bi bi-percent"></i> Oferta -{{ pc.producto.porcentaje_descuento }}%
+                        </span>
+                        <span class="small ms-1">
+                            <span class="text-muted text-decoration-line-through">${{ pc.producto.precio }}</span>
+                            <strong class="text-danger">${{ pc.producto.precio_final }}</strong>
+                        </span>
+                        {% endif %}
                         <div class="btn-config">
                             <a href="{% url 'editar_producto_unificado' pc.producto.id %}" class="btn btn-primary btn-sm">
                                 Editar
