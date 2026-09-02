@@ -1,22 +1,24 @@
 {% extends 'polls/base.html' %}
+{% load static %}
 {% block title %}Sobre Nosotros{% endblock %}
 
 {% block content %}
 
 <section class="asymmetric-container container">
-    <div class="row align-items-center mb-5">
+    <div class="row align-items-center mb-5 carta">
         <div class="col-lg-6 mb-5 mb-lg-0">
             <h2 class="display-5 font-serif mb-4">Nuestra Historia</h2>
-            <p class="lead font-body-md mb-4">Waslala was born from a desire to reconnect with the tactile. In a world
-                of fleeting trends, we choose the enduring path of the artisan. Our footwear isn't just manufactured; it
-                is composed.</p>
-            <p class="font-body-md text-muted">Each pair passes through a lineage of skilled hands, utilizing techniques
-                that have remained unchanged for generations. We don't chase seasons; we honor the rhythm of the
-                workshop.</p>
+            <p class="lead font-body-md mb-4">WASLALA nació para quienes entienden que el calzado no es solo un accesorio, sino una forma de expresar personalidad, actitud y libertad.</p>
+            <p class="lead font-body-md mb-4">Nuestro estilo está inspirado en la mujer auténtica, segura de sí misma y con ganas de dejar huella en cada paso.</p>
+            <p class="lead font-body-md mb-4">Hoy estamos dando un nuevo paso en nuestra historia: el desarrollo de nuestra propia colección, diseñada con identidad, carácter y una mirada contemporánea de la moda. Cada pieza busca transmitir elegancia, comodidad y ese detalle especial que hace la diferencia.</p>
+            <p class="lead font-body-md mb-4">En WASLALA creemos que la moda es una forma de contar quién sos.</p>
+            <p class="lead font-body-md mb-4"> Por eso seleccionamos y diseñamos productos pensados para mujeres que disfrutan de verse bien, sentirse cómodas y caminar con confianza.</p>
+            <p class="font-body-md text-muted">Ubicado en el corazón de la ciudad de CÓRDOBA CAPITAL. </p>
         </div>
         <div class="col-lg-5 offset-lg-1">
-            <div class="texture-image-box shadow-sm"
-                style="background-image: url('https://lh3.googleusercontent.com/aida/AP1WRLu6yjAyLGV67f1cQRq8okCBqR6IBBUg_Y_3-VtrsCKFwP9FMpgUPSWUE7pFTl1eZXmI2qkKgi1c6uMqTQKLF0EsHSwUFkO3qNvj_zEtFX4pbVn7AfQQTRSs5I9gJfqNVEplHzek3hcwM5km9vEHVbAlz-jq2pQpJJhaXTBTROd-tFGiFkRvlUNV1yeH30n42A0v7NpLwpgceQSCbXFCpg0kZAYFD5HkcuH1ky8gR4Xw4ACy3JuSnwY87DM')">
+            <div class="texture-image-box shadow-sm">
+                <img alt="Local de Waslala Shoes" class="img-fluid w-100"
+                    src="{% static 'polls/img/local.webp' %}">
             </div>
         </div>
     </div>
@@ -24,10 +26,11 @@
     <!-- Big Quote Section -->
     <div class="row text-center py-5">
         <div class="col-12">
-            <blockquote class="editorial-quote">
-                "We believe that a product made with time, carries the spirit of its creator. Small batches aren't a
-                limitation; they are our signature."
-            </blockquote>
+            <h2>
+                <blockquote class="editorial-quote">
+                    "Camina como si la ciudad fuese tuya." - WASLALA
+                </blockquote>
+            </h2>
         </div>
     </div>
     <div class="spacer-xl"></div>
@@ -35,9 +38,8 @@
     <div class="row g-4">
         <div class="col-md-7">
             <div class="h-100 p-0 overflow-hidden">
-                <img alt="Close up texture of premium leather and craftsmanship" class="img-fluid w-100"
-                    src="https://lh3.googleusercontent.com/aida/AP1WRLvAQU6MJPJsg6mEhWfgBciY-OFPEVNOL260cxx0q3jzp1jAc5fXIX7KgBo2FsKzoSqtviY1OzxygcGnZ6q2_CtAVl1dPjafJaddAvNFcxykUwbqgAY5CzT_T4c4uhjQqAt1VHEH7Yhi4LS_B7gZWLBiW3G7s1_K308tPM5URa6d8M8CVTdnYyK0V3t5bSb1QV9SSuzCsgtCiOgOwSZZ5p5lmg_eycNXGXPud27yeQwVkQpwfD3cfsDtlczO"
-                    style="min-height: 500px; object-fit: cover;" />
+                <img alt="Local de Waslala Shoes" class="img-fluid w-100"
+                    src="">
             </div>
         </div>
         <div class="col-md-5 d-flex flex-column justify-content-center bg-white p-5">

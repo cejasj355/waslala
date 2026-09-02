@@ -976,4 +976,8 @@ div .form-login {
   .table-carrito td[data-label=Producto]::before {
     display: none !important;
   }
+}
+.carta {
+  scale: 0.8;
+  margin: auto;
 }/*# sourceMappingURL=style.css.map */
