@@ -1,57 +1,61 @@
 {% extends 'polls/base.html' %}
-{% block title %}Catálogo{% endblock %}
 {% load static %}
+{% block title %}Catálogo{% endblock %}
 
 {% block content %}
 <div class="container-xxl px-4 py-5">
     <div class="row">
-        
+
+        {# ===== Filtros ===== #}
         <div class="col-lg-3 mb-5">
             <div class="card border-0 bg-light p-4 rounded-3">
                 <h4 class="fw-bold text-dark mb-4 d-flex align-items-center">
                     <span class="material-symbols-outlined me-2">tune</span> Filtros
                 </h4>
-                
+
                 <form method="GET" action="">
-                    
+
                     <div class="mb-4">
                         <h6 class="fw-bold text-uppercase small text-muted mb-3">Categorías</h6>
                         {% for cat in categorias_filtro %}
                         <div class="form-check mb-2">
-                            <input class="form-check-input text-dark" type="checkbox" name="categoria" value="{{ cat.slug }}" id="cat-{{ cat.slug }}"
-                            {% if cat.slug in categorias_seleccionadas %}checked{% endif %}>
+                            <input class="form-check-input text-dark" type="checkbox" name="categoria"
+                                   value="{{ cat.slug }}" id="cat-{{ cat.slug }}"
+                                   {% if cat.slug in categorias_seleccionadas %}checked{% endif %}>
                             <label class="form-check-label small" for="cat-{{ cat.slug }}">
                                 {{ cat.nombre }}
                             </label>
                         </div>
                         {% endfor %}
                     </div>
-                    
+
                     <hr class="my-3 text-muted opacity-25">
 
                     <div class="mb-4">
                         <h6 class="fw-bold text-uppercase small text-muted mb-3">Talles</h6>
                         <div class="d-flex flex-wrap gap-2">
                             {% for talle in talles_filtro %}
-                            <input type="checkbox" class="btn-check" name="talle" value="{{ talle }}" id="talle-{{ talle }}"
-                            {% if talle in talles_seleccionados %}checked{% endif %}>
+                            <input type="checkbox" class="btn-check" name="talle"
+                                   value="{{ talle }}" id="talle-{{ talle }}"
+                                   {% if talle in talles_seleccionados %}checked{% endif %}>
                             <label class="btn btn-outline-dark btn-sm rounded-3 px-3 py-1 fw-semibold" for="talle-{{ talle }}">
                                 {{ talle }}
                             </label>
                             {% endfor %}
                         </div>
                     </div>
-                    
+
                     <hr class="my-3 text-muted opacity-25">
 
                     <div class="mb-4">
                         <h6 class="fw-bold text-uppercase small text-muted mb-3">Precio Máximo</h6>
                         <div class="input-group input-group-sm mb-2">
                             <span class="input-group-text bg-white border-end-0">$</span>
-                            <input type="number" class="form-control border-start-0" name="precio_max" placeholder="Hasta..." value="{{ precio_max_seleccionado }}">
+                            <input type="number" class="form-control border-start-0" name="precio_max"
+                                   placeholder="Hasta..." value="{{ precio_max_seleccionado }}">
                         </div>
                     </div>
-                    
+
                     <div class="d-grid gap-2">
                         <button type="submit" class="btn btn-dark btn-sm rounded-pill py-2 fw-bold">
                             Aplicar Filtros
@@ -62,11 +66,12 @@
                         </a>
                         {% endif %}
                     </div>
-                    
+
                 </form>
             </div>
         </div>
 
+        {# ===== Productos ===== #}
         <div class="col-lg-9">
             <div class="contenedor-productos">
                 <div class="grid-productos">
@@ -74,23 +79,24 @@
                     {% if p.categoria.slug != "accesorios" %}
                     <div class="card mx-auto mx-md-0" style="width: 18rem;">
                         <a class="card-a" href="{% url 'producto' p.slug %}">
+
                             {% with primer_color=p.colores.first %}
-                                {% if primer_color %}
-                                    <div class="position-relative">
-                                        <img src="{{ primer_color.imagen_principal.url }}" class="card-img-top" alt="{{ p.nombre }}" loading="lazy">
-                                        {% if p.tiene_descuento %}
-                                        <span class="badge bg-danger position-absolute top-0 start-0 m-2">-{{ p.porcentaje_descuento }}%</span>
-                                        {% endif %}
-                                    </div>
+                            <div class="position-relative">
+                                {% if primer_color and primer_color.imagen_principal %}
+                                    <img src="{{ primer_color.imagen_principal.url }}" class="card-img-top"
+                                         alt="{{ p.nombre }}" loading="lazy">
                                 {% else %}
-                                    <div class="card-img-top bg-light text-muted text-center py-5 small position-relative">
+                                    <div class="card-img-top bg-light text-muted text-center py-5 small">
                                         Sin imagen
-                                        {% if p.tiene_descuento %}
-                                        <span class="badge bg-danger position-absolute top-0 start-0 m-2">-{{ p.porcentaje_descuento }}%</span>
-                                        {% endif %}
                                     </div>
                                 {% endif %}
+
+                                {% if p.tiene_descuento %}
+                                <span class="badge bg-danger position-absolute top-0 start-0 m-2">-{{ p.porcentaje_descuento }}%</span>
+                                {% endif %}
+                            </div>
                             {% endwith %}
+
                             <div class="card-body">
                                 <div class="card-body-data">
                                     <h5 class="card-title">{{ p.nombre }}</h5>
@@ -104,6 +110,7 @@
                                     {% endif %}
                                 </div>
                             </div>
+
                         </a>
                     </div>
                     {% endif %}
