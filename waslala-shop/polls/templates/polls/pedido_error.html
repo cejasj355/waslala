@@ -13,7 +13,11 @@
 
             <h1 class="fw-bold text-dark mb-3">¡No pudimos procesar tu pago!</h1>
             <p class="fs-5 text-muted mb-4">
-                Lo sentimos, Mercado Pago nos informó que el pago fue rechazado o cancelado. No te preocupes, no se ha realizado ningún cargo en tu tarjeta.
+                {% if pedido.metodo_pago == 'getnet' %}
+                    Getnet no completó el checkout. Si llegaste a confirmar el pago, esperá la notificación de confirmación o contactanos antes de volver a intentarlo.
+                {% else %}
+                    Lo sentimos, Mercado Pago nos informó que el pago fue rechazado o cancelado. No te preocupes, no se ha realizado ningún cargo en tu tarjeta.
+                {% endif %}
             </p>
 
             <div class="card border-0 bg-light p-4 mb-4 rounded-3 text-start">

@@ -105,10 +105,10 @@
                     <h4 class="mb-3">Método de Pago</h4>
                     <div class="my-3">
                         <div class="form-check">
-                            <input id="mp" name="paymentMethod" type="radio" value="mercadopago"
+                            <input id="getnet" name="paymentMethod" type="radio" value="getnet"
                                 class="form-check-input" checked required>
-                            <label class="form-check-label" for="mp">
-                                <strong>Tarjeta de Crédito / Débito</strong> (Mercado Pago)
+                            <label class="form-check-label" for="getnet">
+                                <strong>Tarjeta de Crédito / Débito</strong> (Getnet)
                             </label>
                         </div>
                         <div class="form-check">
@@ -117,6 +117,33 @@
                             <label class="form-check-label" for="efectivo">
                                 <strong>Efectivo / Transferencia</strong> (Retiro en local)
                             </label>
+                        </div>
+                    </div>
+
+                    <div id="getnetBillingFields" class="row g-3">
+                        <div class="col-12">
+                            <label for="document_number" class="form-label">DNI</label>
+                            <input id="document_number" name="document_number" type="text"
+                                class="form-control" inputmode="numeric" autocomplete="off"
+                                maxlength="12">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="billing_street" class="form-label">Calle de facturación</label>
+                            <input id="billing_street" name="billing_street" type="text"
+                                class="form-control" autocomplete="address-line1">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="billing_number" class="form-label">Número</label>
+                            <input id="billing_number" name="billing_number" type="text"
+                                class="form-control" autocomplete="off">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="postal_code" class="form-label">Código postal</label>
+                            <input id="postal_code" name="postal_code" type="text"
+                                class="form-control" autocomplete="postal-code" maxlength="10">
+                        </div>
+                        <div class="col-12">
+                            <small class="text-muted">Estos datos son requeridos por Getnet y se envían para iniciar el pago; no se guardan en tu pedido.</small>
                         </div>
                     </div>
 
@@ -129,6 +156,23 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    var getnetBillingFields = document.getElementById('getnetBillingFields');
+    var paymentMethods = document.querySelectorAll('input[name="paymentMethod"]');
+    var getnetInputs = getnetBillingFields.querySelectorAll('input');
+
+    function updateGetnetFields() {
+        var getnetSelected = document.getElementById('getnet').checked;
+        getnetBillingFields.classList.toggle('d-none', !getnetSelected);
+        getnetInputs.forEach(function (input) {
+            input.required = getnetSelected;
+        });
+    }
+
+    paymentMethods.forEach(function (method) {
+        method.addEventListener('change', updateGetnetFields);
+    });
+    updateGetnetFields();
+
     var btnAplicar = document.getElementById('btnAplicarCodigo');
     var inputCodigo = document.getElementById('inputCodigoDescuento');
     var mensajeDiv = document.getElementById('mensajeCodigoDescuento');
