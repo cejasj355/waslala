@@ -49,41 +49,69 @@ def _error_detail(response, request_kwargs):
     except ValueError:
         body = None
 
-    if isinstance(body, dict):
-        detail = next(
-            (
-                body[key]
-                for key in ("error_description", "message", "error", "detail")
-                if isinstance(body.get(key), str) and body[key]
-            ),
-            "",
-        )
-        if detail:
-            request_values = []
+    details = []
+    detail_keys = {
+        "error_description",
+        "message",
+        "error",
+        "detail",
+        "description",
+        "title",
+        "error_message",
+        "errormessage",
+    }
+    code_keys = {"code", "error_code", "errorcode", "status"}
 
-            def collect_strings(value):
-                if isinstance(value, dict):
-                    for nested_value in value.values():
-                        collect_strings(nested_value)
-                elif isinstance(value, (list, tuple)):
-                    for nested_value in value:
-                        collect_strings(nested_value)
-                elif isinstance(value, str) and value:
-                    request_values.append(value)
+    def collect_error_fields(value):
+        if isinstance(value, dict):
+            for key, nested_value in value.items():
+                normalized_key = str(key).casefold()
+                if normalized_key in detail_keys | code_keys and isinstance(
+                    nested_value, (str, int)
+                ):
+                    text_value = str(nested_value).strip()
+                    if text_value and text_value not in details:
+                        details.append(text_value)
+                collect_error_fields(nested_value)
+        elif isinstance(value, (list, tuple)):
+            for nested_value in value:
+                collect_error_fields(nested_value)
 
-            collect_strings(request_kwargs.get("data"))
-            collect_strings(request_kwargs.get("json"))
-            for value in request_values:
-                detail = detail.replace(value, "[redacted]")
-            return detail[:300]
+    collect_error_fields(body)
 
-    text = html.unescape(getattr(response, "text", ""))
+    request_values = []
+
+    def collect_strings(value):
+        if isinstance(value, dict):
+            for nested_value in value.values():
+                collect_strings(nested_value)
+        elif isinstance(value, (list, tuple)):
+            for nested_value in value:
+                collect_strings(nested_value)
+        elif isinstance(value, str) and value:
+            request_values.append(value)
+
+    for key in ("data", "json", "headers"):
+        collect_strings(request_kwargs.get(key))
+    for value in sorted(request_values, key=len, reverse=True):
+        details = [detail.replace(value, "[redacted]") for detail in details]
+
+    text = getattr(response, "text", "")
+    text = html.unescape(text) if isinstance(text, str) else ""
     if "access denied" in text.lower():
         reference = re.search(r"Reference\s*#?\s*([A-Za-z0-9._-]+)", text, re.IGNORECASE)
         if reference:
             return f"Access Denied; referencia #{reference.group(1)}"
         return "Access Denied (bloqueo del servidor)"
-    return ""
+
+    if details:
+        return "; ".join(details)[:300]
+
+    plain_text = re.sub(r"<[^>]*>", " ", text)
+    plain_text = re.sub(r"\s+", " ", plain_text).strip()
+    for value in sorted(request_values, key=len, reverse=True):
+        plain_text = plain_text.replace(value, "[redacted]")
+    return plain_text[:300]
 
 
 def _post(url, **kwargs):
@@ -96,11 +124,32 @@ def _post(url, **kwargs):
         detail = _error_detail(response, kwargs)
         parsed_url = urlsplit(url)
         safe_url = f"{parsed_url.scheme}://{parsed_url.netloc}{parsed_url.path}"
+        response_headers = getattr(response, "headers", {})
+        if not isinstance(response_headers, dict):
+            response_headers = {}
+        content_type = response_headers.get("Content-Type", "unknown")
+        request_id = next(
+            (
+                response_headers.get(header)
+                for header in ("x-request-id", "x-correlation-id", "x-correlationid")
+                if response_headers.get(header)
+            ),
+            "",
+        )
+        if not isinstance(request_id, str) or not re.fullmatch(
+            r"[A-Za-z0-9._-]{1,120}", request_id
+        ):
+            request_id = ""
+        response_text = getattr(response, "text", "")
+        body_size = len(response_text) if isinstance(response_text, str) else 0
+        diagnostic = detail or f"sin detalle (Content-Type: {content_type}; cuerpo: {body_size} caracteres)"
+        if request_id:
+            diagnostic = f"{diagnostic}; request-id: {request_id}"
         logger.error(
             "Getnet HTTP %s en %s: %s",
             response.status_code,
             safe_url,
-            detail or "sin detalle",
+            diagnostic,
         )
         message = f"Getnet respondió con HTTP {response.status_code}."
         if detail:

@@ -152,6 +152,27 @@ class GetnetPaymentTests(TestCase):
         self.assertNotIn("secret", str(error.exception))
 
     @patch("polls.services.payments.getnet.requests.post")
+    def test_api_error_reads_nested_error_fields_and_redacts_customer_data(self, post):
+        response = Mock(ok=False, status_code=403)
+        response.json.return_value = {
+            "errors": [{
+                "errorCode": "WEB_CHECKOUT_DISABLED",
+                "message": "Web Checkout disabled for ana@example.com",
+            }]
+        }
+        post.return_value = response
+
+        with self.assertRaises(GetnetError) as error:
+            _post(
+                "https://api.globalgetnet.com/dpy/web-checkout/v1/payment-intent",
+                json={"customer": {"email": "ana@example.com"}},
+            )
+
+        self.assertIn("WEB_CHECKOUT_DISABLED", str(error.exception))
+        self.assertIn("[redacted]", str(error.exception))
+        self.assertNotIn("ana@example.com", str(error.exception))
+
+    @patch("polls.services.payments.getnet.requests.post")
     def test_api_error_includes_access_denied_reference(self, post):
         response = Mock(ok=False, status_code=403)
         response.json.side_effect = ValueError
