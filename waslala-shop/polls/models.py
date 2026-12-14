@@ -192,7 +192,7 @@ class Pedido(models.Model):
     )
     METODOS = (
         ('getnet', 'Getnet'),
-        ('mercadopago', 'Mercado Pago (histórico)'),
+        ('mercadopago', 'Mercado Pago'),
         ('efectivo', 'Efectivo / Transferencia'),
     )
 

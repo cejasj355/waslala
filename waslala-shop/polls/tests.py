@@ -1,4 +1,6 @@
 import base64
+import hashlib
+import hmac
 import json
 from decimal import Decimal
 from unittest.mock import Mock, patch
@@ -19,6 +21,11 @@ from .services.payments.getnet import (
     _post,
     create_payment_intent,
     verify_webhook_authorization,
+)
+from .services.payments.mercadopago import (
+    MercadoPagoNotificationError,
+    create_checkout_preference,
+    process_payment_notification as process_mercadopago_notification,
 )
 
 
@@ -298,3 +305,223 @@ class GetnetPaymentTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.pedido.refresh_from_db()
         self.assertEqual(self.pedido.estado, "pendiente")
+
+
+class MercadoPagoPaymentTests(TestCase):
+    def setUp(self):
+        self.pedido = Pedido.objects.create(
+            nombre="Ana",
+            apellido="Pérez",
+            email="ana@example.com",
+            whatsapp="3511234567",
+            direccion="Calle 123, Córdoba",
+            metodo_pago="mercadopago",
+            estado="pendiente",
+            total=Decimal("1234"),
+        )
+
+    @override_settings(MERCADO_PAGO_ACCESS_TOKEN="access-token")
+    @patch("polls.services.payments.mercadopago.mercadopago.SDK")
+    def test_create_checkout_preference_returns_secure_checkout_url(self, sdk_factory):
+        sdk = sdk_factory.return_value
+        sdk.preference.return_value.create.return_value = {
+            "status": 201,
+            "response": {"init_point": "https://checkout.mercadopago.com/test"},
+        }
+
+        checkout_url = create_checkout_preference(
+            self.pedido,
+            "https://store.example/pedido-exito/?pedido_id=1",
+            "https://store.example/pedido-cancelado/?pedido_id=1",
+            "https://store.example/pedido-pendiente/?pedido_id=1",
+            "https://store.example/webhook-mp/",
+        )
+
+        self.assertEqual(
+            checkout_url,
+            "https://checkout.mercadopago.com/test",
+        )
+        sdk.preference.return_value.create.assert_called_once_with({
+            "items": [{
+                "title": f"Pedido Waslala #{self.pedido.id}",
+                "quantity": 1,
+                "unit_price": 1234.0,
+                "currency_id": "ARS",
+            }],
+            "payer": {"email": "ana@example.com"},
+            "external_reference": str(self.pedido.id),
+            "back_urls": {
+                "success": "https://store.example/pedido-exito/?pedido_id=1",
+                "failure": "https://store.example/pedido-cancelado/?pedido_id=1",
+                "pending": "https://store.example/pedido-pendiente/?pedido_id=1",
+            },
+            "auto_return": "approved",
+            "notification_url": "https://store.example/webhook-mp/",
+        })
+
+    @patch("polls.views.create_checkout_preference")
+    def test_checkout_creates_mercado_pago_order_and_redirects(self, create_preference):
+        create_preference.return_value = "https://checkout.mercadopago.com/test"
+        categoria = Categoria.objects.create(nombre="Calzado", slug="calzado")
+        producto = Producto.objects.create(
+            categoria=categoria,
+            nombre="Zapatilla",
+            slug="zapatilla",
+            precio=Decimal("1234"),
+        )
+        color = ProductoColor.objects.create(
+            producto=producto,
+            color="Negro",
+            imagen_principal="producto.jpg",
+        )
+        variacion = VariacionProducto.objects.create(
+            producto_color=color,
+            talle="38",
+            stock=2,
+        )
+        session = self.client.session
+        session["carrito"] = {
+            str(variacion.id): {
+                "id": variacion.id,
+                "nombre": "Zapatilla",
+                "precio": "1234",
+                "talle": "38",
+                "cantidad": 1,
+            }
+        }
+        session.save()
+
+        response = self.client.post(
+            reverse("checkout"),
+            {
+                "nombre": "Ana",
+                "apellido": "Pérez",
+                "email": "ana@example.com",
+                "whatsapp": "3511234567",
+                "direccion": "Calle 123, Córdoba",
+                "paymentMethod": "mercadopago",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "https://checkout.mercadopago.com/test")
+        pedido = Pedido.objects.filter(metodo_pago="mercadopago").latest("id")
+        self.assertEqual(pedido.estado, "pendiente")
+        variacion.refresh_from_db()
+        self.assertEqual(variacion.stock, 2)
+        self.assertEqual(create_preference.call_args.args[0], pedido)
+        self.assertIn(f"pedido_id={pedido.id}", create_preference.call_args.args[1])
+
+    @override_settings(MERCADO_PAGO_WEBHOOK_SECRET="webhook-secret")
+    @patch("polls.services.payments.mercadopago.enviar_notificaciones_pedido")
+    @patch("polls.services.payments.mercadopago.mercadopago.SDK")
+    def test_signed_approved_webhook_marks_order_paid_once(
+        self,
+        sdk_factory,
+        send_notification,
+    ):
+        categoria = Categoria.objects.create(nombre="Calzado", slug="calzado")
+        producto = Producto.objects.create(
+            categoria=categoria,
+            nombre="Zapatilla",
+            slug="zapatilla",
+            precio=Decimal("1234"),
+        )
+        color = ProductoColor.objects.create(
+            producto=producto,
+            color="Negro",
+            imagen_principal="producto.jpg",
+        )
+        variacion = VariacionProducto.objects.create(
+            producto_color=color,
+            talle="38",
+            stock=2,
+        )
+        ItemPedido.objects.create(
+            pedido=self.pedido,
+            variacion=variacion,
+            cantidad=1,
+            precio_unitario=Decimal("1234"),
+        )
+        sdk = sdk_factory.return_value
+        sdk.payment.return_value.get.return_value = {
+            "status": 200,
+            "response": {
+                "external_reference": str(self.pedido.id),
+                "transaction_amount": 1234,
+                "currency_id": "ARS",
+                "status": "approved",
+            },
+        }
+        request_id = "request-123"
+        timestamp = "1700000000"
+        manifest = (
+            f"id:payment-123;request-id:{request_id};ts:{timestamp};"
+        )
+        signature = hmac.new(
+            b"webhook-secret",
+            manifest.encode(),
+            hashlib.sha256,
+        ).hexdigest()
+
+        for _ in range(2):
+            response = self.client.post(
+                f"{reverse('webhook_mercadopago')}?data.id=payment-123",
+                data=json.dumps({"type": "payment", "data": {"id": "payment-123"}}),
+                content_type="application/json",
+                HTTP_X_SIGNATURE=f"ts={timestamp},v1={signature}",
+                HTTP_X_REQUEST_ID=request_id,
+            )
+            self.assertEqual(response.status_code, 200)
+
+        self.pedido.refresh_from_db()
+        self.assertEqual(self.pedido.estado, "pagado")
+        variacion.refresh_from_db()
+        self.assertEqual(variacion.stock, 1)
+        send_notification.assert_called_once_with(self.pedido)
+
+    @override_settings(MERCADO_PAGO_WEBHOOK_SECRET="")
+    def test_webhook_rejects_requests_when_secret_is_not_configured(self):
+        response = self.client.post(
+            f"{reverse('webhook_mercadopago')}?data.id=payment-123",
+            data=json.dumps({"type": "payment", "data": {"id": "payment-123"}}),
+            content_type="application/json",
+            HTTP_X_SIGNATURE="ts=1,v1=invalid",
+            HTTP_X_REQUEST_ID="request-123",
+        )
+
+        self.assertEqual(response.status_code, 401)
+
+    @override_settings(MERCADO_PAGO_WEBHOOK_SECRET="webhook-secret")
+    def test_webhook_rejects_invalid_signature(self):
+        response = self.client.post(
+            f"{reverse('webhook_mercadopago')}?data.id=payment-123",
+            data=json.dumps({"type": "payment", "data": {"id": "payment-123"}}),
+            content_type="application/json",
+            HTTP_X_SIGNATURE="ts=1,v1=invalid",
+            HTTP_X_REQUEST_ID="request-123",
+        )
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_notification_rejects_amount_that_does_not_match_order(self):
+        with self.assertRaises(MercadoPagoNotificationError):
+            process_mercadopago_notification({
+                "external_reference": str(self.pedido.id),
+                "transaction_amount": 1,
+                "currency_id": "ARS",
+                "status": "approved",
+            })
+
+        self.pedido.refresh_from_db()
+        self.assertEqual(self.pedido.estado, "pendiente")
+
+    def test_return_url_does_not_delete_order_before_webhook(self):
+        response = self.client.get(
+            reverse("pedido_error_mp"),
+            {"pedido_id": self.pedido.id},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(Pedido.objects.filter(pk=self.pedido.id).exists())
+        self.assertEqual(Pedido.objects.get(pk=self.pedido.id).estado, "pendiente")
