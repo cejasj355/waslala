@@ -210,7 +210,7 @@ def create_payment_intent(pedido, customer, success_url, error_url):
             "last_name": pedido.apellido,
             "name": f"{pedido.nombre} {pedido.apellido}".strip(),
             "email": pedido.email,
-            "document_type": "DNI",
+            "document_type": "dni",
             "document_number": customer["document_number"],
             "phone_number": pedido.whatsapp,
             "billing_address": {
