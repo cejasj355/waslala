@@ -156,6 +156,7 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    var checkoutForm = document.getElementById('formCheckout');
     var getnetBillingFields = document.getElementById('getnetBillingFields');
     var paymentMethods = document.querySelectorAll('input[name="paymentMethod"]');
     var getnetInputs = getnetBillingFields.querySelectorAll('input');
@@ -163,6 +164,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateGetnetFields() {
         var getnetSelected = document.getElementById('getnet').checked;
         getnetBillingFields.classList.toggle('d-none', !getnetSelected);
+        checkoutForm.target = getnetSelected ? '_blank' : '_self';
         getnetInputs.forEach(function (input) {
             input.required = getnetSelected;
         });

@@ -28,11 +28,12 @@ environ.Env.read_env(os.path.join(BASE_DIR, '.env'))
 SECRET_KEY = env('SECRET_KEY')
 DEBUG = env('DEBUG')
 
-URL_GETNET = env('URL_GETNET', default='https://api-sbx.globalgetnet.com/dpy/web-checkout/v1')
+URL_GETNET = env('URL_GETNET', default='')
 GETNET_CLIENT_ID = env('GETNET_CLIENT_ID', default='')
 GETNET_CLIENT_SECRET = env('GETNET_CLIENT_SECRET', default='')
 GETNET_WEBHOOKS_USER = env('GETNET_WEBHOOKS_USER', default='')
 GETNET_WEBHOOKS_PASSWORD = env('GETNET_WEBHOOKS_PASSWORD', default='')
+
 
 
 ALLOWED_HOSTS = [
