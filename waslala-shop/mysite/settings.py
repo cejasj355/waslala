@@ -27,7 +27,8 @@ environ.Env.read_env(os.path.join(BASE_DIR, '.env'))
 
 SECRET_KEY = env('SECRET_KEY')
 DEBUG = env('DEBUG')
-
+MERCADO_PAGO_PUBLIC_KEY= env('MERCADO_PAGO_PUBLIC_KEY', default='')
+MERCADO_PAGO_ACCESS_TOKEN=env('MERCADO_PAGO_ACCESS_TOKEN', default='')
 URL_GETNET = env('URL_GETNET', default='')
 GETNET_CLIENT_ID = env('GETNET_CLIENT_ID', default='')
 GETNET_CLIENT_SECRET = env('GETNET_CLIENT_SECRET', default='')
