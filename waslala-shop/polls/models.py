@@ -191,6 +191,7 @@ class Pedido(models.Model):
         ('cancelado', 'Cancelado')
     )
     METODOS = (
+        ('getnet', 'Getnet'),
         ('mercadopago', 'Mercado Pago'),
         ('efectivo', 'Efectivo / Transferencia'),
     )

@@ -52,68 +52,9 @@
             {% endif %}
             <p class="mb-4 text-muted lh-lg">{{ producto.descripcion }}</p>
 
-            <div class="local-alert-box mb-4 shadow-sm">
-                <div class="d-flex align-items-center gap-2 text-crimson mb-2">
-                    <i class="bi bi-exclamation-octagon-fill fs-5"></i>
-                    <span class="caps-tracker text-crimson fw-bold">AVISO IMPORTANTE • EXCLUSIVO EN LOCAL</span>
-                </div>
+            
 
-                <h2 class="h5 text-noir fw-bold mb-3">
-                    Disponible únicamente para compra y retiro en nuestro local comercial
-                </h2>
-
-                <p class="small text-secondary mb-3" style="line-height: 1.6;">
-                    Por el momento, este artículo y la colección de calzado <strong class="text-noir">no cuentan con
-                        venta online ni botón de compra web</strong>. Te invitamos a visitarnos para probarte el calce
-                    exacto y adquirir tu par directamente en nuestra sucursal de Córdoba.
-                </p>
-
-                <!-- Store Meta Box -->
-                <div class="bg-white p-3 mb-4 border rounded-1">
-                    <div class="d-flex align-items-start gap-3 mb-3">
-                        <i class="bi bi-shop fs-5 text-noir mt-1"></i>
-                        <div>
-                            <p class="caps-tracker mb-0 text-noir fw-bold">Sucursal Nueva Córdoba</p>
-                            <small class="text-muted">Independencia 509, Nueva Córdoba, Córdoba, Argentina.</small>
-                        </div>
-                    </div>
-
-                    <div class="d-flex align-items-start gap-3 mb-3 pt-2 border-top">
-                        <i class="bi bi-clock fs-5 text-noir mt-1"></i>
-                        <div>
-                            <p class="caps-tracker mb-0 text-noir fw-bold">Horario de Atención</p>
-                            <small class="text-muted d-block">Lunes a Viernes de 11:00 hs a 19:00 hs.</small>
-                            <small class="text-crimson fw-semibold">Sábados y Domingos cerrado.</small>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- WhatsApp Primary CTA -->
-                <div class="d-grid gap-2 mb-3">
-                    <a href="https://api.whatsapp.com/send?phone=+3513210946&amp;text=¡Hola%20Waslala!%20Quiero%20consultar%20disponibilidad%20y%20talles%20de%20la%20Bota%20Cowboy%20Texas%20Black%20(Ref.%20WS-7409)"
-                        target="_blank" rel="noopener noreferrer" class="btn-ws-primary w-100 py-3">
-                        <i class="bi bi-whatsapp fs-5"></i>
-                        <span>CONSULTAR DISPONIBILIDAD POR WHATSAPP</span>
-                    </a>
-                </div>
-
-                <!-- Secondary Links -->
-                <div class="d-flex justify-content-between align-items-center px-1">
-                    <a href="https://maps.google.com/?q=Independencia+509,+Nueva+Cordoba,+Cordoba,+Argentina"
-                        target="_blank" rel="noopener noreferrer"
-                        class="caps-tracker-xs text-noir text-decoration-none d-flex align-items-center gap-1">
-                        <i class="bi bi-geo-alt-fill"></i>
-                        <span>CÓMO LLEGAR AL LOCAL</span>
-                    </a>
-                    <a href="https://www.instagram.com/waslala.co/" target="_blank" rel="noopener noreferrer"
-                        class="caps-tracker-xs text-muted text-decoration-none">
-                        <i class="bi bi-instagram me-1"></i>@WASLALA.CO
-                    </a>
-                </div>
-            </div>
-
-            <!-- <div class="mb-4">
+            <div class="mb-4">
                 <span class="text-uppercase small fw-bold tracking-widest d-block mb-2">Selecciona Color</span>
                 <div class="btn-talles gap-2">
                     {% for color_obj in producto.colores.all %}
@@ -153,7 +94,7 @@
                         Selecciona un talle
                     </button>
                 </div>
-            </div> -->
+            </div>
         </div>
     </div>
 </div>
