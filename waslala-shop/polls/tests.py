@@ -82,6 +82,28 @@ class CategoryOrderingTests(TestCase):
             [self.calzado, self.botas],
         )
 
+    def test_catalog_products_follow_home_category_order(self):
+        self.botas.orden_inicio = 1
+        self.botas.save(update_fields=["orden_inicio"])
+        self.calzado.orden_inicio = 2
+        self.calzado.save(update_fields=["orden_inicio"])
+        calzado = Producto.objects.create(
+            categoria=self.calzado,
+            nombre="Zapato",
+            slug="zapato",
+            precio=Decimal("100"),
+        )
+        botas = Producto.objects.create(
+            categoria=self.botas,
+            nombre="Bota",
+            slug="bota",
+            precio=Decimal("100"),
+        )
+
+        response = self.client.get(reverse("catalogo"))
+
+        self.assertEqual(list(response.context["productos"]), [botas, calzado])
+
     def test_admin_rejects_duplicate_home_positions(self):
         response = self.client.post(
             reverse("actualizar_orden_categorias"),

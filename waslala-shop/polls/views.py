@@ -52,7 +52,9 @@ def catalogo(request):
     Vista del catálogo principal con filtros dinámicos de Categorías,
     Talles (trayendo solo los existentes en la BD con stock) y Precios.
     """
-    productos = Producto.objects.all()
+    productos = Producto.objects.exclude(categoria__slug='accesorios').order_by(
+        'categoria__orden_inicio', 'id'
+    )
 
     # 1. Capturamos los filtros de la URL
     cat_urls = request.GET.getlist('categoria')
@@ -60,7 +62,6 @@ def catalogo(request):
     precio_max = request.GET.get('precio_max', '').strip()
 
     # 2. Excluimos accesorios (como hacías originalmente) y filtramos por categorías
-    productos = productos.exclude(categoria__slug='accesorios')
     if cat_urls:
         productos = productos.filter(categoria__slug__in=cat_urls)
 
