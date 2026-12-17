@@ -195,9 +195,15 @@ def producto(request, slug):
         Producto.objects.prefetch_related('colores__variaciones', 'colores__imagenes_adicionales'), 
         slug=slug
     )
+    productos_sugeridos = (
+        Producto.objects.exclude(pk=producto.pk)
+        .prefetch_related('colores')
+        .order_by('?')[:8]
+    )
 
     return render(request, 'polls/producto.html', {
         'producto': producto,
+        'productos_sugeridos': productos_sugeridos,
     })
 def nosotros(request):
     return render(request, 'polls/nosotros.html')
@@ -460,6 +466,7 @@ def checkout(request):
         'total': total_pedido,
         'cantidad_total': cantidad_total
     })
+
 def _validar_firma_mercadopago(request):
     """
     Valida que la notificación recibida realmente provenga de Mercado Pago,

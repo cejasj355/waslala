@@ -3,17 +3,18 @@
 {% block title %}{{ producto.nombre }}{% endblock %}
 
 {% block content %}
-<div class="row g-0 centrar-productos mt-5">
-    <div class="col-lg-7">
-        <div id="carouselExample" class="carousel slide">
+<div class="container-fluid product-page-container px-3 px-lg-5">
+<div class="row g-4 product-detail-layout mt-3 mt-lg-5">
+    <div class="col-lg-7 product-gallery-column">
+        <div id="carouselExample" class="carousel slide product-detail-carousel">
             <div class="carousel-inner">
                 {% for color_obj in producto.colores.all %}
                 <div class="carousel-item {% if forloop.first %}active{% endif %} group-carousel-{{ color_obj.id }}"
                     data-color-id="{{ color_obj.id }}">
                     {% if color_obj.imagen_principal %}
-                    <img src="{{ color_obj.imagen_principal.url }}" class="d-block w-100" alt="{{ producto.nombre }}">
+                    <img src="{{ color_obj.imagen_principal.url }}" class="d-block w-100 gallery-img" alt="{{ producto.nombre }}">
                     {% else %}
-                    <img src="/static/images/default-placeholder.png" class="d-block w-100" alt="Imagen no disponible">
+                    <img src="/static/images/default-placeholder.png" class="d-block w-100 gallery-img" alt="Imagen no disponible">
                     {% endif %}
                 </div>
 
@@ -21,7 +22,7 @@
                 {% if e.imagen %}
                 <div class="carousel-item group-carousel-{{ color_obj.id }} align-items-center"
                     data-color-id="{{ color_obj.id }}">
-                    <img src="{{ e.imagen.url }}" class="d-block w-100" alt="Adicional">
+                    <img src="{{ e.imagen.url }}" class="d-block w-100 gallery-img" alt="Vista adicional de {{ producto.nombre }}">
                 </div>
                 {% endif %}
                 {% endfor %}
@@ -36,7 +37,7 @@
         </div>
     </div>
 
-    <div class="col-sm-4 px-4">
+    <div class="col-lg-5 product-details-column">
         <div class="producto-detalles">
             <div class="product-label mb-2">New Season</div>
             <h1 class="product-title">{{ producto.nombre }}</h1>
@@ -156,6 +157,51 @@
         </div>
     </div>
 </div>
+</div>
+
+{% if productos_sugeridos %}
+<section class="related-products-section" aria-labelledby="related-products-title">
+    <div class="container-fluid px-3 px-lg-5">
+        <div class="related-products-heading">
+            <div>
+                <span class="product-label">Descubrí más</span>
+                <h2 class="h3 product-title mb-0" id="related-products-title">También te puede gustar</h2>
+            </div>
+            <div class="related-products-controls">
+                <button class="related-products-control" type="button" data-scroll-direction="-1" aria-label="Ver productos anteriores">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                </button>
+                <button class="related-products-control" type="button" data-scroll-direction="1" aria-label="Ver más productos">
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+        <div class="related-products-track" id="relatedProductsTrack" tabindex="0" aria-label="Productos sugeridos">
+            {% for producto_sugerido in productos_sugeridos %}
+            <a class="related-product-card" href="{% url 'producto' producto_sugerido.slug %}">
+                {% with primer_color=producto_sugerido.colores.first %}
+                <div class="related-product-image">
+                    {% if primer_color and primer_color.imagen_principal %}
+                    <img src="{{ primer_color.imagen_principal.url }}" alt="{{ producto_sugerido.nombre }}" loading="lazy">
+                    {% else %}
+                    <div class="related-product-placeholder">Sin imagen</div>
+                    {% endif %}
+                </div>
+                {% endwith %}
+                <div class="related-product-info">
+                    <h3>{{ producto_sugerido.nombre }}</h3>
+                    {% if producto_sugerido.tiene_descuento %}
+                    <p><span class="related-product-old-price">$ {{ producto_sugerido.precio }}</span> $ {{ producto_sugerido.precio_final }}</p>
+                    {% else %}
+                    <p>$ {{ producto_sugerido.precio }}</p>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -239,7 +285,7 @@
         }
 
         // Envío por AJAX a Django
-        btnAddCart.addEventListener("click", function () {
+        if (btnAddCart) btnAddCart.addEventListener("click", function () {
             if (!variacionSeleccionadaId) return;
 
             // NUEVO: Obtenemos el valor actual del input de cantidad (por defecto 1 si no existe o está vacío)
@@ -293,6 +339,17 @@
                         alert("Hubo un problema de conexión con el servidor de Waslala. Revisa la consola.");
                     }
                 });
+        });
+
+        const productosTrack = document.getElementById("relatedProductsTrack");
+        document.querySelectorAll(".related-products-control").forEach(button => {
+            button.addEventListener("click", function () {
+                if (!productosTrack) return;
+                productosTrack.scrollBy({
+                    left: productosTrack.clientWidth * Number(this.dataset.scrollDirection),
+                    behavior: "smooth"
+                });
+            });
         });
     });
 </script>
