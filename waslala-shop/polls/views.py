@@ -8,6 +8,7 @@ import random
 import logging
 from django.utils.text import slugify as django_slugify
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.views.decorators.csrf import csrf_exempt
 import json
 from django.utils.text import slugify as django_slugify
@@ -40,7 +41,7 @@ from .services.payments.mercadopago import (
 logger = logging.getLogger(__name__)
 
 def index(request):
-    categorias = Categoria.objects.all()
+    categorias = Categoria.objects.order_by('orden_inicio', 'nombre')
 
     return render(request, 'polls/index.html', {'categorias':categorias})
 
@@ -90,7 +91,9 @@ def catalogo(request):
     # Ordenamos la lista de talles para que quede impecable en el HTML
     talles_filtro = sorted(list(talles_en_bd))
     # 5. Traemos las categorías para el filtro lateral
-    categorias_filtro = Categoria.objects.exclude(slug="accesorios").order_by('nombre')
+    categorias_filtro = Categoria.objects.exclude(slug="accesorios").order_by(
+        '-primera_catalogo', 'nombre'
+    )
 
     context = {
         'productos': productos,
@@ -1116,8 +1119,61 @@ def detalle_pedido(request, pedido_id):
 @login_required
 def panel_categorias(request):
     """ Muestra la pantalla de gestión de categorías (Formulario + Tabla) """
-    categorias = Categoria.objects.all().order_by('nombre')
+    categorias = Categoria.objects.order_by('orden_inicio', 'nombre')
     return render(request, 'polls/categorias.html', {'categorias': categorias})
+
+@login_required
+def actualizar_orden_categorias(request):
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    categorias = list(Categoria.objects.all())
+    try:
+        posiciones = {
+            categoria.id: int(request.POST[f'orden_{categoria.id}'])
+            for categoria in categorias
+        }
+    except (KeyError, ValueError):
+        messages.error(request, 'No se pudo guardar: revisá las posiciones ingresadas.')
+        return redirect('panel_categorias')
+
+    if any(posicion < 1 for posicion in posiciones.values()):
+        messages.error(request, 'Las posiciones deben ser mayores que cero.')
+        return redirect('panel_categorias')
+
+    if len(set(posiciones.values())) != len(posiciones):
+        messages.error(request, 'Cada categoría debe tener una posición distinta.')
+        return redirect('panel_categorias')
+
+    categoria_primera_id = request.POST.get('categoria_catalogo', '')
+    if categoria_primera_id:
+        categoria_primera = next(
+            (
+                categoria for categoria in categorias
+                if str(categoria.id) == categoria_primera_id
+                and categoria.slug != 'accesorios'
+            ),
+            None,
+        )
+        if categoria_primera is None:
+            messages.error(request, 'La categoría elegida para el catálogo no es válida.')
+            return redirect('panel_categorias')
+    else:
+        categoria_primera = None
+
+    with transaction.atomic():
+        for categoria in categorias:
+            categoria.orden_inicio = posiciones[categoria.id]
+            categoria.save(update_fields=['orden_inicio'])
+
+        Categoria.objects.update(primera_catalogo=False)
+        if categoria_primera:
+            Categoria.objects.filter(id=categoria_primera.id).update(
+                primera_catalogo=True
+            )
+
+    messages.success(request, 'Se guardaron las preferencias de categorías.')
+    return redirect('panel_categorias')
 
 @login_required
 def guardar_categoria(request):
@@ -1131,7 +1187,11 @@ def guardar_categoria(request):
             
             # Control anti-duplicados por seguridad
             if not Categoria.objects.filter(slug=slug_cat).exists():
-                Categoria.objects.create(nombre=nombre_cat, slug=slug_cat, imagen=imagen_cat)
+                Categoria.objects.create(
+                    nombre=nombre_cat,
+                    slug=slug_cat,
+                    imagen=imagen_cat,
+                )
                 
     return redirect('panel_categorias')
 

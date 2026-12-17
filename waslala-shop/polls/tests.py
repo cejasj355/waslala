@@ -5,6 +5,7 @@ import json
 from decimal import Decimal
 from unittest.mock import Mock, patch
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -27,6 +28,75 @@ from .services.payments.mercadopago import (
     create_checkout_preference,
     process_payment_notification as process_mercadopago_notification,
 )
+
+
+class CategoryOrderingTests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_user(
+            username="admin",
+            password="password",
+        )
+        self.client.force_login(user)
+        self.calzado = Categoria.objects.create(
+            nombre="Calzado", slug="calzado"
+        )
+        self.botas = Categoria.objects.create(
+            nombre="Botas", slug="botas"
+        )
+        self.accesorios = Categoria.objects.create(
+            nombre="ACCESORIOS", slug="accesorios"
+        )
+
+    def test_admin_can_save_home_order_and_catalog_priority(self):
+        response = self.client.post(
+            reverse("actualizar_orden_categorias"),
+            {
+                f"orden_{self.calzado.id}": "2",
+                f"orden_{self.botas.id}": "1",
+                f"orden_{self.accesorios.id}": "3",
+                "categoria_catalogo": str(self.calzado.id),
+            },
+        )
+
+        self.assertRedirects(response, reverse("panel_categorias"))
+        self.calzado.refresh_from_db()
+        self.botas.refresh_from_db()
+        self.assertEqual(self.botas.orden_inicio, 1)
+        self.assertEqual(self.calzado.orden_inicio, 2)
+        self.assertTrue(self.calzado.primera_catalogo)
+
+        response = self.client.get(reverse("index"))
+        self.assertEqual(
+            list(response.context["categorias"]),
+            [self.botas, self.calzado, self.accesorios],
+        )
+
+    def test_catalog_shows_selected_category_first_in_filters(self):
+        self.calzado.primera_catalogo = True
+        self.calzado.save(update_fields=["primera_catalogo"])
+
+        response = self.client.get(reverse("catalogo"))
+
+        self.assertEqual(
+            list(response.context["categorias_filtro"]),
+            [self.calzado, self.botas],
+        )
+
+    def test_admin_rejects_duplicate_home_positions(self):
+        response = self.client.post(
+            reverse("actualizar_orden_categorias"),
+            {
+                f"orden_{self.calzado.id}": "1",
+                f"orden_{self.botas.id}": "1",
+                f"orden_{self.accesorios.id}": "3",
+                "categoria_catalogo": str(self.calzado.id),
+            },
+        )
+
+        self.assertRedirects(response, reverse("panel_categorias"))
+        self.calzado.refresh_from_db()
+        self.assertFalse(self.calzado.primera_catalogo)
+        self.assertEqual(self.calzado.orden_inicio, 1)
 
 
 class GetnetPaymentTests(TestCase):

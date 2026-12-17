@@ -10,12 +10,22 @@ class Categoria(models.Model):
     nombre = models.CharField(max_length=100)
     slug = models.SlugField(max_length=100, unique=True)
     imagen = models.ImageField(upload_to='categorias/', null=True, blank=True)
+    orden_inicio = models.PositiveIntegerField(default=0)
+    primera_catalogo = models.BooleanField(default=False)
 
     class Meta:
         verbose_name_plural = 'Categorias'
 
     def __str__(self):
         return self.nombre
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.orden_inicio == 0:
+            ultimo_orden = Categoria.objects.aggregate(
+                ultimo=models.Max('orden_inicio')
+            )['ultimo'] or 0
+            self.orden_inicio = ultimo_orden + 1
+        super().save(*args, **kwargs)
     
 class Descuento(models.Model):
     codigo = models.CharField(max_length=100, unique=True)

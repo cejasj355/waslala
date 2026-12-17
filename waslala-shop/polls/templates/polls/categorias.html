@@ -19,6 +19,14 @@
 
         <div class="col-md-9 col-lg-10 px-4 py-4">
             <h4 class="fw-bold text-dark mb-4">Administración de Categorías</h4>
+            {% if messages %}
+            {% for message in messages %}
+            <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
 
             <div class="row g-4">
                 <div class="col-lg-4">
@@ -46,6 +54,17 @@
 
                 <div class="col-lg-8">
                     <div class="card border-0 shadow-sm rounded-3">
+                        <div class="card-header bg-white border-0 pt-3">
+                            <p class="small text-muted mb-2">
+                                Definí el orden de las categorías del inicio y cuál aparecerá primero en el catálogo.
+                            </p>
+                            <button type="submit" form="ordenCategoriasForm" class="btn btn-primary btn-sm fw-bold">
+                                <i class="bi bi-check-lg"></i> Guardar orden y prioridad
+                            </button>
+                        </div>
+                        <form id="ordenCategoriasForm" method="POST" action="/sistema/categorias/orden/">
+                            {% csrf_token %}
+                        </form>
                         <div class="card-body p-0">
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
@@ -53,6 +72,8 @@
                                         <tr>
                                             <th class="ps-3">Nombre</th>
                                             <th>Slug (Ruta Web)</th>
+                                            <th>Orden en inicio</th>
+                                            <th>Primera en catálogo</th>
                                             <th class="text-end pe-3">Acciones</th>
                                         </tr>
                                     </thead>
@@ -61,6 +82,26 @@
                                         <tr>
                                             <td class="ps-3 fw-bold text-dark">{{ cat.nombre }}</td>
                                             <td class="text-muted"><code>/{{ cat.slug }}/</code></td>
+                                            <td>
+                                                <input type="number" min="1" required
+                                                    class="form-control form-control-sm"
+                                                    style="max-width: 90px;"
+                                                    name="orden_{{ cat.id }}"
+                                                    value="{{ cat.orden_inicio }}"
+                                                    form="ordenCategoriasForm"
+                                                    aria-label="Orden de {{ cat.nombre }} en el inicio">
+                                            </td>
+                                            <td>
+                                                {% if cat.slug != 'accesorios' %}
+                                                <input type="radio" class="form-check-input"
+                                                    name="categoria_catalogo" value="{{ cat.id }}"
+                                                    form="ordenCategoriasForm"
+                                                    aria-label="Mostrar {{ cat.nombre }} primero en el catálogo"
+                                                    {% if cat.primera_catalogo %}checked{% endif %}>
+                                                {% else %}
+                                                <span class="text-muted small">No aplica</span>
+                                                {% endif %}
+                                            </td>
                                             <td class="text-end pe-3">
                                                 <div class="btn-config">
                                                     <button type="button" class="btn btn-primary btn-sm"
@@ -86,7 +127,7 @@
                                         </tr>
                                         {% empty %}
                                         <tr>
-                                            <td colspan="3" class="text-center py-4 text-muted">
+                                            <td colspan="5" class="text-center py-4 text-muted">
                                                 No hay categorías creadas todavía.
                                             </td>
                                         </tr>
