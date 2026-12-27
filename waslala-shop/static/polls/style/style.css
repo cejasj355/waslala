@@ -990,6 +990,34 @@ div .form-login {
   border-radius: 2px;
 }
 
+.purchase-panel {
+  background-color: #fff;
+  border: 1px solid var(--ws-border);
+  padding: 1.5rem;
+  border-radius: 2px;
+}
+
+.purchase-size-options {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.purchase-size-options.d-none {
+  display: none !important;
+}
+
+.btn-size.active,
+.btn-size:focus,
+.btn-size:hover {
+  background-color: #000;
+  border-color: #000;
+  color: #fff;
+}
+
+.btn-size:disabled {
+  opacity: 0.55;
+}
+
 .btn-ws-primary {
   background-color: #000;
   color: #ffffff;

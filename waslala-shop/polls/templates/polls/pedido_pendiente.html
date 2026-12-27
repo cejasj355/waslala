@@ -1,41 +1,13 @@
-{% extends 'polls/base.html' %} 
-{% block title %} Pedido Pendiente{% endblock %}
+{% extends 'polls/base.html' %}
+{% block title %}Pago Pendiente{% endblock %}
 {% block content %}
 <div class="container my-5 py-5">
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6 text-center">
-            
-            <div class="mb-4">
-                <span class="material-symbols-outlined text-warning" style="font-size: 5rem;">
-                    pending
-                </span>
-            </div>
-
+            <span class="material-symbols-outlined text-warning" style="font-size: 5rem;">pending</span>
             <h1 class="fw-bold text-dark mb-3">Tu pago está en proceso</h1>
-            <p class="fs-5 text-muted mb-4">
-                ¡Hola! Mercado Pago está validando los datos de tu operación. Esto puede demorar unos minutos según el medio de pago seleccionado (por ejemplo, si pagaste vía Rapipago o Pago Fácil).
-            </p>
-
-            <div class="card border-0 bg-light p-4 mb-4 rounded-3 text-start">
-                <div class="d-flex align-items-start">
-                    <span class="material-symbols-outlined text-warning me-3 mt-1">
-                        info
-                    </span>
-                    <div>
-                        <h5 class="fw-bold text-dark mb-1">¿Qué pasa ahora?</h5>
-                        <p class="text-muted mb-0 small">
-                            Apenas la plataforma de pago nos confirme la aprobación del dinero, te enviaremos de forma automática un correo electrónico con el detalle y prepararemos tu pedido.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
-                <a href="{% url 'catalogo' %}" class="btn btn-dark btn-lg px-4 gap-3 rounded-pill fs-6">
-                    Ir al catálogo
-                </a>
-            </div>
-
+            <p class="fs-5 text-muted mb-4">Mercado Pago está procesando el pago. Te avisaremos cuando quede confirmado.</p>
+            <a href="{% url 'catalogo' %}" class="btn btn-dark btn-lg px-4 rounded-pill">Ir al catálogo</a>
         </div>
     </div>
 </div>

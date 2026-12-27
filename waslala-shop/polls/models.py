@@ -201,9 +201,8 @@ class Pedido(models.Model):
         ('cancelado', 'Cancelado')
     )
     METODOS = (
-        ('getnet', 'Getnet'),
-        ('mercadopago', 'Mercado Pago'),
         ('efectivo', 'Efectivo / Transferencia'),
+        ('mercadopago', 'Mercado Pago'),
     )
 
     nombre = models.CharField(max_length=100)
@@ -211,20 +210,16 @@ class Pedido(models.Model):
     email = models.EmailField()
     whatsapp = models.CharField(max_length=50)
     direccion = models.CharField(max_length=250)
-    
     metodo_pago = models.CharField(max_length=20, choices=METODOS)
     estado = models.CharField(max_length=20, choices=ESTADOS, default='pendiente')
     total = models.DecimalField(max_digits=10, decimal_places=0)
     fecha_creacion = models.DateTimeField(auto_now_add=True)
 
-    # Descuento aplicado (si corresponde). Se guarda el código usado y el monto
-    # ya descontado, para que quede el registro histórico aunque el código
-    # después se edite, desactive o venza.
     codigo_descuento = models.ForeignKey(
         'Descuento', on_delete=models.SET_NULL, null=True, blank=True, related_name='pedidos'
     )
     descuento_aplicado = models.DecimalField(max_digits=10, decimal_places=0, default=0)
-
+    stock_descontado = models.BooleanField(default=False)
     class Meta:
         ordering = ['-fecha_creacion']
 

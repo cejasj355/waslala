@@ -1,48 +1,16 @@
-{% extends 'polls/base.html' %} 
+{% extends 'polls/base.html' %}
 {% block title %}Error en el Pedido{% endblock %}
 {% block content %}
 <div class="container my-5 py-5">
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6 text-center">
-            
-            <div class="mb-4">
-                <span class="material-symbols-outlined text-danger" style="font-size: 5rem;">
-                    cancel
-                </span>
-            </div>
-
-            <h1 class="fw-bold text-dark mb-3">¡No pudimos procesar tu pago!</h1>
-            <p class="fs-5 text-muted mb-4">
-                {% if pedido.metodo_pago == 'getnet' %}
-                    Getnet no completó el checkout. Si llegaste a confirmar el pago, esperá la notificación de confirmación o contactanos antes de volver a intentarlo.
-                {% else %}
-                    Lo sentimos, Mercado Pago nos informó que el pago fue rechazado o cancelado. No te preocupes, no se ha realizado ningún cargo en tu tarjeta.
-                {% endif %}
-            </p>
-
-            <div class="card border-0 bg-light p-4 mb-4 rounded-3 text-start">
-                <div class="d-flex align-items-start">
-                    <span class="material-symbols-outlined text-danger me-3 mt-1">
-                        error
-                    </span>
-                    <div>
-                        <h5 class="fw-bold text-dark mb-1">¿Qué puedo hacer?</h5>
-                        <p class="text-muted mb-0 small">
-                            Podés intentar realizar la compra nuevamente verificando los datos de tu tarjeta, seleccionando otro medio de pago (como efectivo o transferencia bancaria), o comunicándote con tu entidad bancaria.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
+            <span class="material-symbols-outlined text-danger" style="font-size: 5rem;">cancel</span>
+            <h1 class="fw-bold text-dark mb-3">El pago no pudo completarse</h1>
+            <p class="fs-5 text-muted mb-4">Mercado Pago rechazó o canceló el pago. No se realizó ningún cargo.</p>
             <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
-                <a href="{% url 'carrito' %}" class="btn btn-dark btn-lg px-4 gap-3 rounded-pill fs-6">
-                    Volver al carrito
-                </a>
-                <a href="{% url 'catalogo' %}" class="btn btn-outline-secondary btn-lg px-4 rounded-pill fs-6">
-                    Ver catálogo
-                </a>
+                <a href="{% url 'carrito' %}" class="btn btn-dark btn-lg px-4 rounded-pill">Volver al carrito</a>
+                <a href="{% url 'catalogo' %}" class="btn btn-outline-secondary btn-lg px-4 rounded-pill">Ver catálogo</a>
             </div>
-
         </div>
     </div>
 </div>

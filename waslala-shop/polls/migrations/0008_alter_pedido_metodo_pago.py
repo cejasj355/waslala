@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='pedido',
             name='metodo_pago',
-            field=models.CharField(choices=[('getnet', 'Getnet'), ('mercadopago', 'Mercado Pago'), ('efectivo', 'Efectivo / Transferencia')], max_length=20),
+            field=models.CharField(choices=[('mercadopago', 'Mercado Pago'), ('efectivo', 'Efectivo / Transferencia')], max_length=20),
         ),
     ]

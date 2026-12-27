@@ -1,7 +1,6 @@
 import logging
 from decimal import Decimal, InvalidOperation
 
-import mercadopago
 import requests
 from django.conf import settings
 from django.db import transaction
@@ -25,14 +24,11 @@ class MercadoPagoOrderNotFound(MercadoPagoNotificationError):
     pass
 
 
-def _sdk():
+def create_checkout_preference(pedido, success_url, error_url, pending_url, notification_url):
     access_token = getattr(settings, "MERCADO_PAGO_ACCESS_TOKEN", "")
     if not access_token:
         raise MercadoPagoError("Falta configurar MERCADO_PAGO_ACCESS_TOKEN.")
-    return mercadopago.SDK(access_token)
 
-
-def create_checkout_preference(pedido, success_url, error_url, pending_url, notification_url):
     preference = {
         "items": [{
             "title": f"Pedido Waslala #{pedido.id}",
@@ -52,33 +48,48 @@ def create_checkout_preference(pedido, success_url, error_url, pending_url, noti
     }
 
     try:
-        result = _sdk().preference().create(preference)
+        response = requests.post(
+            "https://api.mercadopago.com/checkout/preferences",
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json",
+            },
+            json=preference,
+            timeout=15,
+        )
+        if not response.ok:
+            logger.error(
+                "MP 403 | req_id=%s body=%s",
+                response.headers.get("x-request-id"),
+                response.text,
+            )
+        response.raise_for_status()
+        response.raise_for_status()
+        data = response.json()
     except (requests.RequestException, ValueError) as exc:
         raise MercadoPagoError("No se pudo conectar con Mercado Pago.") from exc
 
-    status = result.get("status") if isinstance(result, dict) else None
-    if not isinstance(status, int) or status >= 400:
-        raise MercadoPagoError("Mercado Pago no pudo crear la preferencia de pago.")
-    response = result.get("response") if isinstance(result, dict) else None
-    checkout_url = response.get("init_point") if isinstance(response, dict) else None
+    checkout_url = data.get("init_point") if isinstance(data, dict) else None
     if not checkout_url or not str(checkout_url).startswith("https://"):
         raise MercadoPagoError("Mercado Pago no devolvió una URL de checkout válida.")
     return checkout_url
 
 
 def fetch_payment(payment_id):
+    access_token = getattr(settings, "MERCADO_PAGO_ACCESS_TOKEN", "")
+    if not access_token:
+        raise MercadoPagoError("Falta configurar MERCADO_PAGO_ACCESS_TOKEN.")
+
     try:
-        result = _sdk().payment().get(payment_id)
+        response = requests.get(
+            f"https://api.mercadopago.com/v1/payments/{payment_id}",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=15,
+        )
+        response.raise_for_status()
+        return response.json()
     except (requests.RequestException, ValueError) as exc:
         raise MercadoPagoError("No se pudo consultar el pago en Mercado Pago.") from exc
-
-    status = result.get("status") if isinstance(result, dict) else None
-    if not isinstance(status, int) or status >= 400:
-        raise MercadoPagoError("Mercado Pago no pudo consultar el pago.")
-    response = result.get("response") if isinstance(result, dict) else None
-    if not isinstance(response, dict):
-        raise MercadoPagoError("Mercado Pago devolvió una respuesta de pago inválida.")
-    return response
 
 
 def process_payment_notification(payment):
@@ -116,34 +127,15 @@ def process_payment_notification(payment):
             if status != "approved" or pedido.estado == "pagado":
                 return
 
-            if pedido.estado != "pendiente":
-                logger.warning(
-                    "Mercado Pago notificó aprobación para el pedido %s, "
-                    "que está en estado %s.",
-                    pedido_id,
-                    pedido.estado,
-                )
-                return
-
             items = list(pedido.items.select_related("variacion").all())
-            variacion_ids = sorted({
-                item.variacion_id for item in items if item.variacion_id is not None
-            })
-            variaciones = {
-                variacion.id: variacion
-                for variacion in VariacionProducto.objects.select_for_update()
-                .filter(id__in=variacion_ids)
-                .order_by("id")
-            }
-
             for item in items:
-                variacion = variaciones.get(item.variacion_id)
+                variacion = VariacionProducto.objects.select_for_update().filter(
+                    pk=item.variacion_id
+                ).first()
                 if variacion is None or variacion.stock < item.cantidad:
                     logger.error(
-                        "Stock insuficiente al confirmar pedido Mercado Pago %s "
-                        "(ítem %s).",
+                        "Stock insuficiente al confirmar pedido Mercado Pago %s.",
                         pedido_id,
-                        item.pk,
                     )
                     continue
                 variacion.stock -= item.cantidad

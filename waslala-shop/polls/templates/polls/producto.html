@@ -66,16 +66,39 @@
                 </div>
             </div>
 
-            <div class="local-alert-box shadow-sm mb-5" role="status">
-                <div class="d-flex align-items-start gap-3">
-                    <i class="bi bi-shop-window fs-4 text-noir" aria-hidden="true"></i>
-                    <div>
-                        <h2 class="h5 text-noir fw-bold mb-2">Compra presencial en el local</h2>
-                        <p class="text-secondary mb-0">
-                            Por el momento no contamos con compra online. Las compras se realizan únicamente de forma presencial en nuestro local.
-                        </p>
-                    </div>
+            <div class="purchase-panel shadow-sm mb-5">
+                <span class="text-uppercase small fw-bold tracking-widest d-block mb-2">Selecciona Talle</span>
+                {% for color_obj in producto.colores.all %}
+                <div class="btn-talles gap-2 purchase-size-options"
+                    data-size-color-id="{{ color_obj.id }}">
+                    {% for variacion in color_obj.variaciones.all %}
+                    {% if variacion.stock > 0 %}
+                    <button type="button"
+                        class="btn btn-outline-dark btn-size"
+                        data-variacion-id="{{ variacion.id }}"
+                        data-stock="{{ variacion.stock }}">
+                        {{ variacion.talle|default:"Único" }}
+                    </button>
+                    {% endif %}
+                    {% empty %}
+                    <span class="text-muted small">Este color no tiene talles disponibles.</span>
+                    {% endfor %}
                 </div>
+                {% endfor %}
+
+                <div class="d-flex flex-wrap align-items-end gap-3 mt-4">
+                    <div>
+                        <label for="cantidadProducto" class="text-uppercase small fw-bold tracking-widest d-block mb-2">Cantidad</label>
+                        <input id="cantidadProducto" type="number" min="1" value="1"
+                            class="form-control text-center" style="width: 90px;">
+                    </div>
+                    <button type="button" id="btnAgregarAlCarrito" class="btn-ws-primary flex-grow-1">
+                        <i class="bi bi-bag-plus" aria-hidden="true"></i>
+                        Comprar online
+                    </button>
+                </div>
+                <p id="stockSeleccionado" class="text-muted small mt-3 mb-0" aria-live="polite"></p>
+                <p id="mensajeCompra" class="small mt-2 mb-0" aria-live="polite"></p>
             </div>
         </div>
     </div>
@@ -130,6 +153,11 @@
     document.addEventListener("DOMContentLoaded", function () {
         const botonesColor = document.querySelectorAll(".btn-color");
         const itemsCarrusel = document.querySelectorAll("[class*='group-carousel-']");
+        const gruposTalles = document.querySelectorAll(".purchase-size-options");
+        const cantidadProducto = document.getElementById("cantidadProducto");
+        const btnAgregar = document.getElementById("btnAgregarAlCarrito");
+        const stockSeleccionado = document.getElementById("stockSeleccionado");
+        const mensajeCompra = document.getElementById("mensajeCompra");
 
         function cambiarFiltroColor(colorId) {
             let primeraFotoColor = null;
@@ -140,6 +168,37 @@
                 }
             });
             if (primeraFotoColor) primeraFotoColor.classList.add("active");
+
+            gruposTalles.forEach(grupo => {
+                grupo.classList.toggle("d-none", grupo.dataset.sizeColorId !== colorId);
+            });
+
+            const grupoActivo = document.querySelector(`.purchase-size-options[data-size-color-id="${colorId}"]`);
+            if (grupoActivo) {
+                grupoActivo.querySelectorAll(".btn-size").forEach(boton => boton.classList.remove("active"));
+                const talleDisponible = grupoActivo.querySelector(".btn-size:not([disabled])");
+                if (talleDisponible) talleDisponible.classList.add("active");
+            }
+            actualizarStockSeleccionado();
+        }
+
+        function talleActivo() {
+            return document.querySelector(".purchase-size-options:not(.d-none) .btn-size.active");
+        }
+
+        function actualizarStockSeleccionado() {
+            const talle = talleActivo();
+            if (!talle) {
+                stockSeleccionado.textContent = "No hay stock disponible para este color.";
+                btnAgregar.disabled = true;
+                return;
+            }
+
+            const stock = Number(talle.dataset.stock);
+            stockSeleccionado.textContent = `${stock} unidad${stock === 1 ? "" : "es"} disponible${stock === 1 ? "" : "s"}`;
+            cantidadProducto.max = stock;
+            if (Number(cantidadProducto.value) > stock) cantidadProducto.value = stock;
+            btnAgregar.disabled = stock < 1;
         }
 
         // Evento de clicks en Colores
@@ -149,6 +208,64 @@
                 this.classList.add("active");
                 cambiarFiltroColor(this.getAttribute("data-color-id"));
             });
+        });
+
+        document.querySelectorAll(".btn-size").forEach(btn => {
+            btn.addEventListener("click", function () {
+                if (this.disabled) return;
+                this.closest(".purchase-size-options").querySelectorAll(".btn-size")
+                    .forEach(b => b.classList.remove("active"));
+                this.classList.add("active");
+                actualizarStockSeleccionado();
+            });
+        });
+
+        cantidadProducto.addEventListener("change", function () {
+            if (Number(this.value) < 1) this.value = 1;
+            actualizarStockSeleccionado();
+        });
+
+        btnAgregar.addEventListener("click", async function () {
+            const talle = talleActivo();
+            if (!talle) {
+                mensajeCompra.textContent = "Selecciona un talle disponible.";
+                mensajeCompra.className = "text-danger small mt-2 mb-0";
+                return;
+            }
+
+            const cantidad = Number(cantidadProducto.value);
+            const stock = Number(talle.dataset.stock);
+            if (!cantidad || cantidad < 1 || cantidad > stock) {
+                mensajeCompra.textContent = "La cantidad no es válida para el stock disponible.";
+                mensajeCompra.className = "text-danger small mt-2 mb-0";
+                return;
+            }
+
+            const agregarUrl = "{% url 'agregar_ajax' 0 %}".replace("/0/", `/${talle.dataset.variacionId}/`);
+            btnAgregar.disabled = true;
+            mensajeCompra.textContent = "Agregando al carrito...";
+            mensajeCompra.className = "text-muted small mt-2 mb-0";
+
+            try {
+                const response = await fetch(`${agregarUrl}?cantidad=${cantidad}`, {
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "No se pudo agregar el producto.");
+
+                const contador = document.getElementById("cart-counter");
+                if (contador) {
+                    contador.textContent = data.cart_count;
+                    contador.classList.remove("d-none");
+                }
+                mensajeCompra.textContent = data.message;
+                mensajeCompra.className = "text-success small mt-2 mb-0";
+            } catch (error) {
+                mensajeCompra.textContent = error.message;
+                mensajeCompra.className = "text-danger small mt-2 mb-0";
+            } finally {
+                actualizarStockSeleccionado();
+            }
         });
 
         const colorActivoInicial = document.querySelector(".btn-color.active");

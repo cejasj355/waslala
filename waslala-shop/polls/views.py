@@ -2,32 +2,23 @@ from django.shortcuts import redirect, render, get_object_or_404
 from .models import *
 from .carrito import Carrito
 from django.http import HttpResponse, HttpResponseNotAllowed, JsonResponse
-from django.conf import settings
 from django.urls import reverse
 import random
 import logging
 from django.utils.text import slugify as django_slugify
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.views.decorators.csrf import csrf_exempt
-import json
 from django.utils.text import slugify as django_slugify
 from django.db import transaction
 from .utils import enviar_notificaciones_pedido, convertir_a_webp
 from decimal import InvalidOperation, Decimal
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-import json
-import hmac
 import hashlib
-from .services.payments.getnet import (
-    GetnetError,
-    GetnetNotificationError,
-    GetnetOrderNotFound,
-    create_payment_intent,
-    process_payment_notification,
-    verify_webhook_authorization,
-)
+import hmac
+import json
+from django.conf import settings
+from django.views.decorators.csrf import csrf_exempt
 from .services.payments.mercadopago import (
     MercadoPagoError,
     MercadoPagoNotificationError,
@@ -39,6 +30,38 @@ from .services.payments.mercadopago import (
 # Create your views here.
 
 logger = logging.getLogger(__name__)
+
+
+def pedido_exito_mp(request):
+    pedido_id = request.GET.get('pedido_id')
+    pedido = None
+    if pedido_id:
+        pedido = get_object_or_404(Pedido, id=int(pedido_id), metodo_pago='mercadopago')
+        if pedido.estado == 'pagado':
+            Carrito(request).limpiar()
+    return render(request, 'polls/pedido_exito.html', {'pedido': pedido})
+
+
+def pedido_error_mp(request):
+    pedido_id = request.GET.get('pedido_id')
+    pedido = None
+    if pedido_id:
+        pedido = Pedido.objects.filter(
+            id=int(pedido_id),
+            metodo_pago='mercadopago',
+        ).first()
+    return render(request, 'polls/pedido_error.html', {'pedido': pedido})
+
+
+def pedido_pendiente_mp(request):
+    pedido_id = request.GET.get('pedido_id')
+    pedido = None
+    if pedido_id:
+        pedido = Pedido.objects.filter(
+            id=int(pedido_id),
+            metodo_pago='mercadopago',
+        ).first()
+    return render(request, 'polls/pedido_pendiente.html', {'pedido': pedido})
 
 def index(request):
     categorias = Categoria.objects.order_by('orden_inicio', 'nombre')
@@ -106,99 +129,6 @@ def catalogo(request):
     }
     return render(request, 'polls/catalogo.html', context)
 
-# polls/views.py
-def pedido_exito_mp(request):
-    """
-    Se ejecuta cuando Mercado Pago redirige con éxito al usuario.
-    Solo muestra la pantalla; el estado 'pagado' lo actualiza el webhook.
-    """
-    carrito = Carrito(request)
-    carrito.limpiar()
-
-    pedido_id = request.GET.get('pedido_id')
-    pedido = None
-
-    if pedido_id:
-        pedido = get_object_or_404(Pedido, id=int(pedido_id))
-
-    return render(request, 'polls/pedido_exito.html', {'pedido': pedido})
-
-
-def pedido_error_mp(request):
-    """Muestra el resultado de vuelta; el webhook es quien cambia el estado."""
-    pedido_id = request.GET.get('pedido_id')
-    pedido = None
-    if pedido_id:
-        try:
-            pedido = Pedido.objects.get(
-                id=int(pedido_id),
-                metodo_pago='mercadopago',
-            )
-        except (Pedido.DoesNotExist, ValueError):
-            pass
-
-    return render(request, 'polls/pedido_error.html', {'pedido': pedido})
-
-
-def pedido_pendiente_mp(request):
-    """
-    Se ejecuta si el pago quedó retenido o es un medio en efectivo diferido (Rapipago/Pago Fácil).
-    """
-    carrito = Carrito(request)
-    carrito.limpiar()  # Se limpia porque el pedido ya fue procesado por la pasarela
-    
-    pedido_id = request.GET.get('pedido_id')
-    pedido = None
-    if pedido_id:
-        pedido = get_object_or_404(Pedido, id=int(pedido_id))
-        
-    return render(request, 'polls/pedido_pendiente.html', {'pedido': pedido})
-
-
-def pedido_exito_getnet(request):
-    pedido = get_object_or_404(
-        Pedido,
-        id=request.GET.get('pedido_id'),
-        metodo_pago='getnet',
-    )
-    Carrito(request).limpiar()
-    return render(request, 'polls/pedido_exito.html', {'pedido': pedido})
-
-
-def pedido_cancelado_getnet(request):
-    pedido_id = request.GET.get('pedido_id')
-    pedido = None
-    if pedido_id:
-        pedido = get_object_or_404(
-            Pedido,
-            id=pedido_id,
-            metodo_pago='getnet',
-        )
-    return render(request, 'polls/pedido_error.html', {'pedido': pedido})
-
-
-@csrf_exempt
-def webhook_getnet(request):
-    if request.method != 'POST':
-        return HttpResponseNotAllowed(['POST'])
-    if not verify_webhook_authorization(request.headers.get('Authorization', '')):
-        return HttpResponse(status=401)
-
-    try:
-        notification = json.loads(request.body)
-    except (ValueError, UnicodeDecodeError):
-        return HttpResponse(status=400)
-
-    try:
-        process_payment_notification(notification)
-    except GetnetOrderNotFound:
-        logger.exception("Getnet notificó un pedido inexistente.")
-        return HttpResponse(status=404)
-    except GetnetNotificationError:
-        logger.exception("Se rechazó una notificación inválida de Getnet.")
-        return HttpResponse(status=400)
-
-    return HttpResponse(status=200)
 
 
 def accesorios(request):
@@ -312,9 +242,8 @@ def _prorratear_descuento(carrito_items, descuento_total):
     """
     Distribuye el monto de descuento proporcionalmente entre los ítems del
     carrito, devolviendo un dict {item_id: precio_unitario_ajustado}.
-    Esto permite reflejar el descuento tanto en los ItemPedido guardados en
-    la base como en los ítems que se envían a la preferencia de Mercado Pago
-    (que no admite un ítem de descuento con precio negativo).
+    Esto permite reflejar el descuento en los ItemPedido guardados en la base
+    sin dejar precios unitarios negativos.
     """
     subtotal = sum(Decimal(str(item['precio'])) * item['cantidad'] for item in carrito_items.values())
     ajustados = {}
@@ -396,29 +325,18 @@ def checkout(request):
         email = request.POST.get('email', '').strip()
         whatsapp = request.POST.get('whatsapp', '').strip()
         direccion = request.POST.get('direccion', '').strip()
-        metodo_pago = request.POST.get('paymentMethod')
+        metodo_pago = request.POST.get('paymentMethod', 'efectivo')
         codigo_str = request.POST.get('codigo_descuento', '').strip()
-        datos_getnet = {
-            'document_number': request.POST.get('document_number', '').strip(),
-            'street': request.POST.get('billing_street', '').strip(),
-            'number': request.POST.get('billing_number', '').strip(),
-            'postal_code': request.POST.get('postal_code', '').strip(),
-        }
 
-        if not all([nombre, apellido, email, whatsapp, direccion, metodo_pago]):
+        if not all([nombre, apellido, email, whatsapp, direccion]):
             return render(request, 'polls/checkout.html', {
                 'carrito': carrito, 'total': total_pedido, 'cantidad_total': cantidad_total,
                 'error': 'Todos los campos son obligatorios.'
             })
-        if metodo_pago not in {'mercadopago', 'getnet', 'efectivo'}:
+        if metodo_pago not in {'efectivo', 'mercadopago'}:
             return render(request, 'polls/checkout.html', {
                 'carrito': carrito, 'total': total_pedido, 'cantidad_total': cantidad_total,
                 'error': 'Seleccioná un método de pago válido.'
-            })
-        if metodo_pago == 'getnet' and not all(datos_getnet.values()):
-            return render(request, 'polls/checkout.html', {
-                'carrito': carrito, 'total': total_pedido, 'cantidad_total': cantidad_total,
-                'error': 'Completá tu DNI y domicilio de facturación para pagar con Getnet.'
             })
 
         # --- Validamos el código de descuento en el servidor (nunca confiar en lo que mandó el JS) ---
@@ -457,12 +375,11 @@ def checkout(request):
                     
                     # Validación de stock físico (siempre se valida, sin importar el método de pago)
                     if variacion.stock < item['cantidad']:
-                        raise ValueError(f"Stock insuficiente para {item['nombre']} (Talle: {variacion.talle.talle})")
+                        raise ValueError(f"Stock insuficiente para {item['nombre']} (Talle: {variacion.talle})")
 
-                    # Payment providers confirm payment by webhook; stock is deducted only then.
                     if metodo_pago == 'efectivo':
                         variacion.stock -= item['cantidad']
-                        variacion.save()
+                        variacion.save(update_fields=['stock'])
 
                     ItemPedido.objects.create(
                         pedido=pedido,
@@ -471,28 +388,10 @@ def checkout(request):
                         precio_unitario=precios_ajustados[item_id]
                     )
 
-                # Provider discount usage is consumed only after payment confirmation.
                 if descuento_obj and metodo_pago == 'efectivo':
                     descuento_bloqueado = Descuento.objects.select_for_update().get(id=descuento_obj.id)
                     descuento_bloqueado.usos_actuales += 1
                     descuento_bloqueado.save()
-
-            if metodo_pago == 'getnet':
-                success_url = (
-                    f"{request.build_absolute_uri(reverse('pedido_exito_getnet'))}"
-                    f"?pedido_id={pedido.id}"
-                )
-                error_url = (
-                    f"{request.build_absolute_uri(reverse('pedido_cancelado_getnet'))}"
-                    f"?pedido_id={pedido.id}"
-                )
-                checkout_url = create_payment_intent(
-                    pedido,
-                    datos_getnet,
-                    success_url,
-                    error_url,
-                )
-                return redirect(checkout_url)
 
             if metodo_pago == 'mercadopago':
                 success_url = (
@@ -519,24 +418,11 @@ def checkout(request):
             enviar_notificaciones_pedido(pedido)
             carrito.limpiar()
             return render(request, 'polls/pedido_exito.html', {'pedido': pedido})
-
-        except MercadoPagoError:
-            logger.exception(
-                "No se pudo iniciar el checkout de Mercado Pago para el pedido %s.",
-                pedido.id if pedido else 'sin asignar',
-            )
+        except MercadoPagoError as e:
+            logger.exception("No se pudo iniciar el checkout de Mercado Pago.")
             return render(request, 'polls/checkout.html', {
                 'carrito': carrito, 'total': total_pedido, 'cantidad_total': cantidad_total,
-                'error': 'No se pudo iniciar el pago con Mercado Pago. El pedido quedó pendiente; contactanos antes de volver a intentarlo.'
-            })
-        except GetnetError:
-            logger.exception(
-                "No se pudo iniciar el checkout de Getnet para el pedido %s.",
-                pedido.id if pedido else 'sin asignar',
-            )
-            return render(request, 'polls/checkout.html', {
-                'carrito': carrito, 'total': total_pedido, 'cantidad_total': cantidad_total,
-                'error': 'No se pudo iniciar el pago con Getnet. El pedido quedó pendiente; no reintentes si llegaste a ver el checkout. Contactanos para revisar el estado.'
+                'error': str(e)
             })
         except ValueError as e:
             return render(request, 'polls/checkout.html', {
@@ -555,12 +441,8 @@ def checkout(request):
         'cantidad_total': cantidad_total
     })
 
+
 def _validar_firma_mercadopago(request):
-    """
-    Valida que la notificación recibida realmente provenga de Mercado Pago,
-    siguiendo el algoritmo oficial de validación por firma HMAC-SHA256
-    (header x-signature). Devuelve True si la firma es válida.
-    """
     x_signature = request.headers.get('x-signature', '')
     x_request_id = request.headers.get('x-request-id', '')
     data_id = request.GET.get('data.id', '')
@@ -569,37 +451,31 @@ def _validar_firma_mercadopago(request):
     if not x_signature or not x_request_id or not data_id or not secret:
         return False
 
-    # Según la doc oficial: si el data.id es alfanumérico, debe ir en minúsculas
     if data_id.isalnum():
         data_id = data_id.lower()
 
-    # El header viene como "ts=...,v1=..." -> lo separamos
     ts = None
     v1 = None
     for parte in x_signature.split(','):
         if '=' not in parte:
             continue
         clave, valor = parte.split('=', 1)
-        clave = clave.strip()
-        valor = valor.strip()
-        if clave == 'ts':
-            ts = valor
-        elif clave == 'v1':
-            v1 = valor
+        if clave.strip() == 'ts':
+            ts = valor.strip()
+        elif clave.strip() == 'v1':
+            v1 = valor.strip()
 
     if not ts or not v1:
         return False
 
-    # Armamos el manifest exacto que pide Mercado Pago y calculamos el HMAC
     manifest = f"id:{data_id};request-id:{x_request_id};ts:{ts};"
     firma_calculada = hmac.new(
         secret.encode(),
-        msg=manifest.encode(),
-        digestmod=hashlib.sha256
+        manifest.encode(),
+        hashlib.sha256,
     ).hexdigest()
-
-    # Comparación segura (evita timing attacks)
     return hmac.compare_digest(firma_calculada, v1)
+
 
 @csrf_exempt
 def webhook_mercadopago(request):
@@ -612,6 +488,7 @@ def webhook_mercadopago(request):
         data = json.loads(request.body)
     except (ValueError, UnicodeDecodeError):
         return HttpResponse(status=400)
+
     if not isinstance(data, dict):
         return HttpResponse(status=400)
     if data.get('type') != 'payment':
@@ -636,10 +513,6 @@ def webhook_mercadopago(request):
         return HttpResponse(status=502)
 
     return HttpResponse(status=200)
-
-
-
-
 
 
 def agregar_ajax(request, variacion_id):
