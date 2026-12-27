@@ -59,15 +59,15 @@ def create_checkout_preference(pedido, success_url, error_url, pending_url, noti
         )
         if not response.ok:
             logger.error(
-                "MP 403 | req_id=%s body=%s",
+                "MP %s | req_id=%s body=%s",
+                response.status_code,
                 response.headers.get("x-request-id"),
                 response.text,
             )
         response.raise_for_status()
-        response.raise_for_status()
         data = response.json()
     except (requests.RequestException, ValueError) as exc:
-        raise MercadoPagoError("No se pudo conectar con Mercado Pago.") from exc
+        raise MercadoPagoError("No se pudo iniciar el pago con Mercado Pago.") from exc
 
     checkout_url = data.get("init_point") if isinstance(data, dict) else None
     if not checkout_url or not str(checkout_url).startswith("https://"):
@@ -118,7 +118,8 @@ def process_payment_notification(payment):
                     f"El monto o la moneda no coincide con el pedido {pedido_id}."
                 )
 
-            if status in {"rejected", "cancelled"}:
+            # Un pago rechazado no cancela el pedido: el cliente puede reintentar.
+            if status == "cancelled":
                 if pedido.estado == "pendiente":
                     pedido.estado = "cancelado"
                     pedido.save(update_fields=["estado"])
@@ -127,19 +128,26 @@ def process_payment_notification(payment):
             if status != "approved" or pedido.estado == "pagado":
                 return
 
-            items = list(pedido.items.select_related("variacion").all())
-            for item in items:
-                variacion = VariacionProducto.objects.select_for_update().filter(
-                    pk=item.variacion_id
-                ).first()
-                if variacion is None or variacion.stock < item.cantidad:
+            if not pedido.stock_descontado:
+                items = list(pedido.items.all())
+                variaciones = VariacionProducto.objects.select_for_update().in_bulk(
+                    [item.variacion_id for item in items]
+                )
+                hay_stock = all(
+                    item.variacion_id in variaciones
+                    and variaciones[item.variacion_id].stock >= item.cantidad
+                    for item in items
+                )
+                if hay_stock:
+                    for item in items:
+                        variacion = variaciones[item.variacion_id]
+                        variacion.stock -= item.cantidad
+                        variacion.save(update_fields=["stock"])
+                    pedido.stock_descontado = True
+                else:
                     logger.error(
-                        "Stock insuficiente al confirmar pedido Mercado Pago %s.",
-                        pedido_id,
+                        "REVISAR: pedido %s pagado sin stock suficiente.", pedido_id
                     )
-                    continue
-                variacion.stock -= item.cantidad
-                variacion.save(update_fields=["stock"])
 
             if pedido.codigo_descuento_id:
                 descuento = Descuento.objects.select_for_update().get(
@@ -149,7 +157,7 @@ def process_payment_notification(payment):
                 descuento.save(update_fields=["usos_actuales"])
 
             pedido.estado = "pagado"
-            pedido.save(update_fields=["estado"])
+            pedido.save(update_fields=["estado", "stock_descontado"])
 
     except Pedido.DoesNotExist as exc:
         raise MercadoPagoOrderNotFound(
